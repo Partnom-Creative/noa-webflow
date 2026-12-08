@@ -77,6 +77,10 @@ export function createColumnGallery(container) {
   if (!content || !colsWrap || !layersWrap || !chapterEls.length) return null;
 
   // --- 2. Config ---
+  // The opened view is built in the Designer (one template, styled with Webflow classes);
+  // every chapter gets a copy filled with its own text and photos.
+  const panelTpl = container.querySelector('[data-anm-cg-panel]');
+  if (panelTpl) panelTpl.remove();
   const ds = container.dataset;
   const columns = Math.min(5, Math.max(3, Math.trunc(toNumber(ds.anmColumns, chapterEls.length)) || 4));
   const duration = toNumber(ds.anmDuration, 0.6);
@@ -204,51 +208,82 @@ export function createColumnGallery(container) {
     return inners;
   }
 
-  function navButton(cls, label, parent) {
-    const b = makeEl('button', 'cg_nav_btn ' + cls, parent);
+  // Designer links (prev, next, X) become real buttons: same classes and content.
+  function toButton(el, label) {
+    const b = document.createElement('button');
     b.type = 'button';
+    b.className = el.className.replace(/\bw-inline-block\b/g, '').trim();
+    Array.from(el.attributes).forEach(function (a) {
+      if (a.name.indexOf('data-') === 0) b.setAttribute(a.name, a.value);
+    });
     b.setAttribute('aria-label', label);
-    b.innerHTML = CHEVRON_SVG;
+    while (el.firstChild) b.appendChild(el.firstChild);
+    el.replaceWith(b);
     return b;
   }
 
+  function fillWords(el, str, words) {
+    if (!el) return;
+    if (!str) { el.remove(); return; }
+    el.textContent = '';
+    words.push.apply(words, splitWords(el, str));
+  }
+
+  const DEFAULT_PANEL =
+    '<div class="cg_row"><h3 class="cg_title"></h3><div class="cg_info"><p class="cg_kicker"></p><p class="cg_tagline"></p>' +
+    '<div class="cg_cta_mask"><a class="cg_cta" href="#"></a></div></div></div>' +
+    '<div class="cg_aside"><div class="cg_thumb_slot"><div class="cg_thumb"><img class="cg_thumb_img" alt=""></div></div>' +
+    '<div class="cg_nav"><a class="cg_nav_btn" data-cg-prev>' + CHEVRON_SVG + '</a><a class="cg_nav_btn" data-cg-next>' + CHEVRON_SVG + '</a></div></div>' +
+    '<a class="cg_close" data-cg-close>' + CLOSE_SVG + '</a>';
+
   function buildPanel(ch, j, layerEl) {
-    const panel = makeEl('div', 'cg_panel', layerEl);
+    let panel;
+    if (panelTpl) {
+      panel = panelTpl.cloneNode(true);
+      panel.classList.remove('is-preview');
+      panel.removeAttribute('data-anm-cg-panel');
+    } else {
+      panel = document.createElement('div');
+      panel.className = 'cg_panel';
+      panel.innerHTML = DEFAULT_PANEL;
+    }
+    layerEl.appendChild(panel);
     panel.id = 'cg-panel-' + id + '-' + j;
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', ch.lead || ch.title);
-    const row = makeEl('div', 'cg_row', panel);
     const words = [];
-    const title = makeEl('h3', 'cg_title', row);
-    words.push.apply(words, splitWords(title, ch.lead || ch.title));
-    const info = makeEl('div', 'cg_info', row);
-    const kicker = makeEl('p', 'cg_kicker', info);
-    words.push.apply(words, splitWords(kicker, ch.title));
-    if (ch.desc) words.push.apply(words, splitWords(makeEl('p', 'cg_tagline', info), ch.desc));
-    let cta = null;
-    if (ch.link) {
-      const mask = makeEl('div', 'cg_cta_mask', info);
-      cta = makeEl(ch.link.href ? 'a' : 'span', 'cg_cta', mask);
-      cta.textContent = ch.link.text;
-      if (ch.link.href) {
-        cta.href = ch.link.href;
-        if (ch.link.blank) { cta.target = '_blank'; cta.rel = 'noopener'; }
+    fillWords(panel.querySelector('.cg_title'), ch.lead || ch.title, words);
+    fillWords(panel.querySelector('.cg_kicker'), ch.title, words);
+    fillWords(panel.querySelector('.cg_tagline'), ch.desc, words);
+    let cta = panel.querySelector('.cg_cta');
+    if (cta && ch.link) {
+      if (!ch.link.href) {
+        const span = document.createElement('span');
+        span.className = cta.className;
+        cta.replaceWith(span);
+        cta = span;
+      } else {
+        cta.setAttribute('href', ch.link.href);
+        if (ch.link.blank) { cta.target = '_blank'; cta.rel = 'noopener'; } else { cta.removeAttribute('target'); }
       }
+      cta.textContent = ch.link.text;
       words.push(cta);
+    } else if (cta) {
+      (cta.closest('.cg_cta_mask') || cta).remove();
     }
-    const slot = makeEl('div', 'cg_thumb_slot', panel);
-    const thumb = makeEl('div', 'cg_thumb', slot);
-    const thumbImg = makeEl('img', 'cg_thumb_img', thumb);
-    thumbImg.src = ch.thumb;
-    thumbImg.alt = '';
-    thumbImg.loading = 'lazy';
-    const nav = makeEl('div', 'cg_nav', panel);
-    const prev = navButton('is-prev', 'Previous chapter', nav);
-    const next = navButton('is-next', 'Next chapter', nav);
-    const close = makeEl('button', 'cg_close', panel);
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Back to all chapters');
-    close.innerHTML = CLOSE_SVG;
+    const thumb = panel.querySelector('.cg_thumb');
+    const thumbImg = panel.querySelector('.cg_thumb_img');
+    if (thumbImg) {
+      thumbImg.removeAttribute('srcset');
+      thumbImg.removeAttribute('sizes');
+      if (ch.thumb) thumbImg.src = ch.thumb; else thumbImg.style.visibility = 'hidden';
+      thumbImg.alt = '';
+      thumbImg.loading = 'lazy';
+    }
+    const nav = panel.querySelector('.cg_nav');
+    const prev = toButton(panel.querySelector('[data-cg-prev]'), 'Previous chapter');
+    const next = toButton(panel.querySelector('[data-cg-next]'), 'Next chapter');
+    const close = toButton(panel.querySelector('[data-cg-close]'), 'Back to all chapters');
     return { panel: panel, words: words, thumb: thumb, nav: nav, prev: prev, next: next, close: close, shown: false };
   }
 
@@ -688,6 +723,9 @@ export function createColumnGallery(container) {
   // --- 8. Initial DOM state ---
   resetRest();
   container.classList.add('is-ready');
+  // data-anm-open="2" on the section: load with chapter 2 already open (handy for reviewing the opened look).
+  const openAt = Math.trunc(toNumber(ds.anmOpen, 0));
+  if (openAt >= 1 && openAt <= n) expand(openAt - 1, false);
 
   // --- 10. Public API ---
   function kill() {

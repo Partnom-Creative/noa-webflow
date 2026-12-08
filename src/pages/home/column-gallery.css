@@ -199,63 +199,27 @@
 .cg_twin .cg_col { cursor: default; }
 .cg_twin .cg_col_line { background: var(--cg-light); }
 
-/* Opened chapter (Figma "Viewport"): name left, kicker + tagline + button centre, round photo right,
-   previous/next bottom right. Sizes are the 1920px design scaled with the viewport. */
-.cg_panel {
-  --cg-side: clamp(1.5rem, 6.1vw, 7.5rem);
-  --cg-thumb: clamp(6rem, 8.65vw, 10.375rem);
-  --cg-navgap: clamp(0.75rem, 1.1vw, 1.3rem);
-  /* round photo and prev/next share one left edge */
-  --cg-right-col: calc(100% - var(--cg-side) - max(var(--cg-thumb), 7rem + var(--cg-navgap)));
-  position: absolute;
-  inset: 0;
-  color: #fff;
-  pointer-events: none;
-}
-.cg_row {
-  position: absolute;
-  top: 50%;
-  left: var(--cg-pad);
-  right: var(--cg-pad);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  transform: translateY(-50%);
-}
-.cg_title {
+/* Opened chapter: the look lives in Webflow (template "Opened view", classes cg_panel, cg_row,
+   cg_title, cg_kicker, cg_tagline, cg_cta, cg_aside, cg_thumb..., cg_nav, cg_nav_btn, cg_close).
+   Only what the animation needs is here. The template itself never shows on the live page. */
+.cg_wrap > [data-anm-cg-panel] { display: none !important; }
+.cg_layer .cg_panel { display: block; }
+/* Designer links become buttons: strip browser button styling without beating Webflow's classes */
+:where(.cg_panel button) {
+  padding: 0;
   margin: 0;
-  padding-right: 2rem;
-  font-size: clamp(2.5rem, 3.34vw, 4rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.cg_info { max-width: clamp(10rem, 12vw, 16rem); }
-.cg_kicker,
-.cg_tagline { margin: 0; line-height: 1.2; }
-.cg_kicker { font-size: clamp(1.25rem, 1.36vw, 1.625rem); }
-.cg_tagline { font-size: clamp(1rem, 1.05vw, 1.25rem); color: rgba(255, 255, 255, 0.74); }
-.cg_cta_mask {
-  margin-top: clamp(1.5rem, 2.2vw, 2.625rem);
-  overflow: hidden;
-}
-.cg_cta {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #fff;
-  color: rgba(9, 9, 9, 0.9);
-  font-family: var(--cg-mono);
-  font-size: 0.875rem;
-  line-height: 1.2;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  pointer-events: auto;
-  transition: background-color 0.3s ease;
-}
-.cg_cta:hover { background: var(--_colour---colour--mist, #d5d9d3); }
-.cg_cta:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+.cg_panel .cg_icon svg { display: block; width: 100%; height: 100%; }
+.cg_panel :focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+.cg_panel[inert] .cg_close,
+.cg_panel[inert] .cg_nav_btn,
+.cg_panel[inert] .cg_cta { pointer-events: none; }
+.cg_panel .cg_cta { transition: background-color 0.3s ease; }
+.cg_panel .cg_nav_btn,
+.cg_panel .cg_close { transition: background-color 0.3s ease, border-color 0.3s ease; }
 /* Word masks: each word slides inside its own clip */
 .cg_w {
   display: inline-block;
@@ -264,82 +228,10 @@
   padding-bottom: 0.1em;
   margin-bottom: -0.1em;
 }
-.cg_wi,
-.cg_cta { will-change: transform; }
-.cg_wi { display: inline-block; }
-
-.cg_thumb_slot {
-  position: absolute;
-  top: 50%;
-  left: var(--cg-right-col);
-  width: var(--cg-thumb);
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-}
-.cg_thumb {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--_colour---colour--mist, #d5d9d3);
-  will-change: transform;
-}
-.cg_thumb_img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-}
-.cg_nav {
-  position: absolute;
-  left: var(--cg-right-col);
-  bottom: clamp(1.5rem, 3.1vw, 3.75rem);
-  display: flex;
-  gap: var(--cg-navgap);
-}
-.cg_nav_btn {
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.63);
-  border-radius: 40px;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-.cg_nav_btn:hover { background: rgba(255, 255, 255, 0.14); border-color: #fff; }
-.cg_nav_btn:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
-.cg_nav_btn.is-next .cg_nav_icon { transform: rotate(180deg); }
+.cg_wi { display: inline-block; will-change: transform; }
+.cg_thumb, .cg_panel .cg_cta { will-change: transform; }
+/* fallback icon when the template is missing */
 .cg_nav_icon { width: 1.5rem; height: 1.5rem; }
-.cg_close {
-  position: absolute;
-  top: var(--cg-top);
-  right: var(--cg-pad);
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.63);
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.12);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: #fff;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-.cg_close:hover { background: rgba(255, 255, 255, 0.2); border-color: #fff; }
-.cg_close:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
-.cg_panel[inert] .cg_close,
-.cg_panel[inert] .cg_nav_btn,
-.cg_panel[inert] .cg_cta { pointer-events: none; }
-.cg_close_icon { width: 1rem; height: 1rem; }
 
 /* Before the script runs: keep the panel bits hidden */
 .cg_wrap:not(.is-ready) .cg_layers { visibility: hidden; }
@@ -358,20 +250,4 @@
     font-size: 0.5625rem;
     letter-spacing: 0.02em;
   }
-  .cg_panel { --cg-right-col: var(--cg-pad); }
-  .cg_row {
-    top: auto;
-    bottom: calc(var(--cg-pad) + 5rem);
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-    transform: none;
-  }
-  .cg_info { max-width: 20rem; }
-  .cg_thumb_slot {
-    top: var(--cg-top);
-    width: 5rem;
-    transform: none;
-  }
-  .cg_nav { bottom: var(--cg-pad); }
-  .cg_nav_btn { width: 3rem; height: 3rem; }
 }
