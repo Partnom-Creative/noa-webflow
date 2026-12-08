@@ -3,11 +3,12 @@
 // Markup lives in the Designer (hero = [data-anm-gooey-preloader]). Config via attributes on the hero:
 // data-min-duration (0.8-6), data-goo (6-24), data-blobs (3-8), data-reveal-duration (0.5-2).
 // Logo ([data-anm-gp-mark] svg): its outline draws on while the blobs gather, the fill
-// fades in at the end, and it fades away as the circle opens. The outline starts at one point and grows both ways
-// (stroke dashes, like GSAP DrawSVG, but able to wrap past the path's start so it can begin anywhere).
+// fades in at the end, and it fades away as the circle opens. Two lines draw it: one starts at the top centre, one at the
+// bottom centre, and they run in opposite directions until each has drawn half and the outline is closed
+// (stroke dashes, like GSAP DrawSVG, but able to wrap past the path's start so they can begin anywhere).
 // Hero attributes: data-mark-stroke = outline width in px (default 1.25), data-mark-stroke-color = outline colour
 // (default the site's sage variable), data-mark-draw-from = where on the outline it starts, % of its length
-// (default 82.25 = bottom centre of the noa mark; 32.25 = top centre, so one line runs left and one right).
+// (default 32.25 = top centre of the noa mark; the second line always starts halfway round, at the bottom centre).
 // Fires `anm:preloader-done` on the hero (bubbles) when the reveal finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
@@ -42,7 +43,7 @@ export function initGooeyPreloader() {
   var revealDuration = clamp(0.5, 2, num(ds.revealDuration, 1.1));
   var markStroke = clamp(0.5, 4, num(ds.markStroke, 1.25));
   var markStrokeColor = ds.markStrokeColor || 'var(--_colour---colour--sage, #bdc6b8)';
-  var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 82.25));
+  var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 32.25));
   var markDraw = { t: 0 };
 
   var loader = q('gp-loader'), svg = q('gp-svg'), page = q('gp-page'), blobGroup = q('gp-blobs');
@@ -105,9 +106,10 @@ export function initGooeyPreloader() {
     markShapes.forEach(function (el) {
       var len = el.getTotalLength ? el.getTotalLength() : 0;
       if (!len) return;
-      var seg = len * t;
-      el.style.strokeDasharray = seg.toFixed(3) + ' ' + (len - seg).toFixed(3);
-      el.style.strokeDashoffset = (seg / 2 - len * drawFrom / 100).toFixed(3);
+      // Two dashes half a length apart, each growing forward from its start point.
+      var half = len / 2, seg = half * t, gap = half - seg;
+      el.style.strokeDasharray = [seg, gap, seg, gap].map(function (n) { return n.toFixed(3); }).join(' ');
+      el.style.strokeDashoffset = (-len * drawFrom / 100).toFixed(3);
     });
   }
   function paintMark(v) {
