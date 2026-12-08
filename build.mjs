@@ -5,8 +5,8 @@ import * as esbuild from 'esbuild';
 import { readdirSync, existsSync, rmSync } from 'node:fs';
 
 const dev = process.argv.includes('--dev');
-const PORT = 3333;
-const OUT = dev ? '.dev' : 'dist';
+const PORT = Number(process.env.DEV_PORT) || 3333;
+const OUT = dev ? (process.env.DEV_DIR || '.dev') : 'dist';
 
 const pageNames = readdirSync('src/pages', { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(`src/pages/${d.name}/index.js`))
@@ -42,7 +42,7 @@ function pagesManifest(metafile) {
   const out = {};
   for (const name of pageNames) out[name] = { css: false };
   for (const [file, info] of Object.entries(metafile.outputs)) {
-    const m = file.match(/^(?:dist|\.dev)\/pages\/([^/]+)\.css$/);
+    const m = file.match(/^(?:dist|\.dev[\w-]*)\/pages\/([^/]+)\.css$/);
     if (m && info.bytes > 0 && out[m[1]]) out[m[1]].css = true;
   }
   return out;

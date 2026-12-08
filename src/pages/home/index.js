@@ -6,10 +6,13 @@ import { initHeroIntro } from './hero-intro.js';
 import { initHeroShrink } from './hero-shrink.js';
 import './column-gallery.css';
 import { initColumnGalleries } from './column-gallery.js';
+import './edge-carousel.css';
+import { initEdgeCarousels } from './edge-carousel.js';
 
 ready(() => {
   initHeroIntro(); // before the preloader, so it is listening when the reveal starts
   initGooeyPreloader();
   initHeroShrink();
   initColumnGalleries();
+  initEdgeCarousels();
 });

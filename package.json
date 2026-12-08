@@ -1,6 +1,6 @@
 {
   "name": "noa-webflow",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "private": true,
   "description": "Custom JS and CSS for the noa Webflow site, served from GitHub via jsDelivr",
   "type": "module",

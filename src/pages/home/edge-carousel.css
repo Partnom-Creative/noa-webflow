@@ -1,0 +1,70 @@
+/* Edge Carousel (Portfolio Highlights). The resting look (row of circles with name above and info below)
+   is set by Webflow classes so the Designer shows it; this file only adds the runtime layout. */
+[data-anm-ec-band] { position: relative; }
+
+.ec_canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ec_ready [data-anm-ec-band] .w-dyn-items,
+.ec_ready [data-anm-ec-band] .ec_list {
+  position: relative;
+  display: block;
+  z-index: 1;
+}
+
+.ec_ready [data-anm-ec-item] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--ec-disc);
+  will-change: transform;
+}
+
+.ec_ready .ec_img {
+  width: var(--ec-disc);
+  height: var(--ec-disc);
+  cursor: pointer;
+  transform-origin: 50% 50%;
+}
+
+/* With WebGL the canvas draws the photos; the DOM photo stays as the hover/click target and for alt text. */
+.ec_ready:not(.ec_nogl) .ec_img { opacity: 0; }
+
+.ec_desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.ec_ready .ec_name,
+.ec_ready .ec_info {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.ec_ready .ec_name { transform: translateY(-0.5rem); }
+
+.ec_ready .is-shown .ec_name,
+.ec_ready .is-shown .ec_info {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.ec_arrow { cursor: pointer; }
+.ec_arrow:focus-visible,
+[data-anm-ec-band]:focus-visible { outline: 2px solid var(--_colour---font--primary, #181c16); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ec_ready .ec_name,
+  .ec_ready .ec_info { transition: opacity 0.15s linear; transform: none; }
+}
