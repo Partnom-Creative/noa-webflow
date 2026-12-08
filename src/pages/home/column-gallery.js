@@ -45,6 +45,8 @@ const STEP_DUR = 1.1;       // next/previous: how long the new photo takes to fi
 const WORD_STAGGER = 0.025;
 const ARROW_SVG = '<svg class="cg_close_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
   '<path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PILL_ARROW_SVG = '<svg class="cg_pill_icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+  '<path d="M2 6h8M6.5 2.5L10 6 6.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEVRON_SVG = '<svg class="cg_nav_icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
   '<path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -81,6 +83,7 @@ export function createColumnGallery(container) {
   const stagger = toNumber(ds.anmStagger, 0.08);
   const lineAlpha = toNumber(ds.anmLineAlpha, 0.3);
   const trigger = ds.anmTrigger === 'hover' ? 'hover' : 'click';
+  const pillText = ds.anmPill || 'Explore';
 
   // --- 4. State ---
   const id = ++uid;
@@ -131,6 +134,7 @@ export function createColumnGallery(container) {
       lines: Array.from(el.querySelectorAll('.cg_label_text')).map(function (t) { return t.textContent.trim(); }).filter(Boolean),
       lead: text(el, '.cg_col_lead'),
       link: readLink(el.querySelector('.cg_col_link')),
+      pill: ds.pill || '',
       desc: text(el, '.cg_col_desc'),
       image: imgSrc(el, '.cg_col_img') || ds.image || '',
       position: ds.position || '',
@@ -168,9 +172,20 @@ export function createColumnGallery(container) {
       if (i) makeEl('span', 'cg_col_line', btn);
       btn.setAttribute('aria-expanded', 'false');
       btn.setAttribute('aria-controls', 'cg-panel-' + id + '-' + i);
+      btn.setAttribute('aria-label', ch.title);
+      // Hover pill, just above the label
+      const pill = makeEl('span', 'cg_pill', btn);
+      pill.setAttribute('aria-hidden', 'true');
+      makeEl('span', 'cg_pill_text', pill).textContent = ch.pill || pillText;
+      pill.insertAdjacentHTML('beforeend', PILL_ARROW_SVG);
+      // Label: one line visible; on hover the line below rolls up and pushes the top one out.
       const label = makeEl('span', 'cg_label', btn);
-      (ch.lines.length ? ch.lines : [ch.title]).forEach(function (line) {
-        makeEl('span', 'cg_label_text', label).textContent = line;
+      label.setAttribute('aria-hidden', 'true');
+      const roll = makeEl('span', 'cg_label_roll', label);
+      const lines = ch.lines.length ? ch.lines.slice(0, 2) : [ch.title];
+      if (lines.length < 2) lines.push(lines[0]);
+      lines.forEach(function (line) {
+        makeEl('span', 'cg_label_text', roll).textContent = line;
       });
       return btn;
     });
@@ -290,9 +305,17 @@ export function createColumnGallery(container) {
     return x < r.left + (i + 0.5) * r.width / n ? 1 : -1;
   }
 
+  // Which column is hovered (resting state only): CSS rolls its label and shows its pill.
+  function syncHover() {
+    const i = expanded < 0 ? hoverCol : -1;
+    if (i >= 0) container.setAttribute('data-cg-hover', String(i + 1));
+    else container.removeAttribute('data-cg-hover');
+  }
+
   function syncAria() {
     cols.forEach(function (btn, i) { btn.setAttribute('aria-expanded', String(i === expanded)); });
     container.classList.toggle('is-expanded', expanded >= 0);
+    syncHover();
   }
 
   function setPanelLive(L, on) {
@@ -524,6 +547,7 @@ export function createColumnGallery(container) {
   function changeHover(i, x) {
     const prev = hoverCol;
     hoverCol = i;
+    syncHover();
     if (landing > -2) return;
     if (trigger === 'hover') {
       if (expanded !== i) expand(i, false);
@@ -538,6 +562,7 @@ export function createColumnGallery(container) {
     const prev = hoverCol;
     if (prev < 0) return;
     hoverCol = -1;
+    syncHover();
     if (landing > -2) return;
     if (expanded >= 0) {
       if (trigger === 'hover') collapse(-1, prev);

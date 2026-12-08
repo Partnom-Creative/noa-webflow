@@ -98,7 +98,52 @@
   text-transform: uppercase;
   pointer-events: none;
 }
-.cg_label_text { display: block; will-change: transform; }
+.cg_label { height: 1.3em; } /* one line shows; the second waits below */
+.cg_label_roll {
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.16, 1);
+}
+.cg_label_text { display: block; height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
+
+/* Hover pill: tells people the column opens */
+.cg_pill {
+  position: absolute;
+  left: var(--cg-pad);
+  bottom: calc(var(--cg-pad) + 1.3em + 0.75rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--cg-ink);
+  color: var(--cg-paper);
+  font-family: var(--cg-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.7, 0, 0.16, 1);
+  pointer-events: none;
+}
+.cg_pill_icon { width: 0.75rem; height: 0.75rem; flex: none; }
+.cg_twin .cg_pill { background: #fff; color: rgba(9, 9, 9, 0.9); }
+.cg_wrap[data-cg-hover="1"] .cg_col:nth-child(1) .cg_label_roll,
+.cg_wrap[data-cg-hover="2"] .cg_col:nth-child(2) .cg_label_roll,
+.cg_wrap[data-cg-hover="3"] .cg_col:nth-child(3) .cg_label_roll,
+.cg_wrap[data-cg-hover="4"] .cg_col:nth-child(4) .cg_label_roll,
+.cg_wrap[data-cg-hover="5"] .cg_col:nth-child(5) .cg_label_roll { transform: translateY(-1.3em); }
+.cg_wrap[data-cg-hover="1"] .cg_col:nth-child(1) .cg_pill,
+.cg_wrap[data-cg-hover="2"] .cg_col:nth-child(2) .cg_pill,
+.cg_wrap[data-cg-hover="3"] .cg_col:nth-child(3) .cg_pill,
+.cg_wrap[data-cg-hover="4"] .cg_col:nth-child(4) .cg_pill,
+.cg_wrap[data-cg-hover="5"] .cg_col:nth-child(5) .cg_pill { opacity: 1; transform: none; transition-delay: 0.1s; }
+.cg_wrap.is-expanded .cg_pill { opacity: 0; transition-delay: 0s; }
+@media (hover: none) {
+  .cg_pill { opacity: 1; transform: none; }
+}
 
 /* Photo layers: each one a full picture, clipped to the slices that are up */
 .cg_layers {
@@ -287,6 +332,13 @@
     left: 0.625rem;
     right: 0.5rem;
     font-size: 0.625rem;
+    letter-spacing: 0.02em;
+  }
+  .cg_pill {
+    left: 0.625rem;
+    bottom: calc(var(--cg-pad) + 1.3em + 0.5rem);
+    padding: 4px 6px;
+    font-size: 0.5625rem;
     letter-spacing: 0.02em;
   }
   .cg_panel { --cg-side: var(--cg-pad); }
