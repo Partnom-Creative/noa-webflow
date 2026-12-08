@@ -2,10 +2,12 @@
 import './home.css';
 import { ready } from '../../lib/dom.js';
 import { initGooeyPreloader } from './gooey-preloader.js';
+import { initHeroIntro } from './hero-intro.js';
 import './column-gallery.css';
 import { initColumnGalleries } from './column-gallery.js';
 
 ready(() => {
+  initHeroIntro(); // before the preloader, so it is listening when the reveal starts
   initGooeyPreloader();
   initColumnGalleries();
 });

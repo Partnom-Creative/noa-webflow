@@ -9,7 +9,11 @@
 // Hero attributes: data-mark-stroke = outline width in px (default 1.25), data-mark-stroke-color = outline colour
 // (default the site's sage variable), data-mark-draw-from = where on the outline it starts, % of its length
 // (default 32.25 = top centre of the noa mark; the second line always starts halfway round, at the bottom centre).
-// Fires `anm:preloader-done` on the hero (bubbles) when the reveal finishes.
+// Repeat visits: after the first full run in a browser tab, a reload plays a short version (the blobs
+// close in and the logo draws in about half a second, then the circle opens a little faster).
+// data-repeat="full" turns that off; data-repeat-duration sets the short build-up (0.3-1.5s, default 0.6).
+// Events on the hero (all bubble): `anm:preloader-start` when it (re)starts, `anm:preloader-reveal`
+// while the circle is opening (the hero text starts on this), `anm:preloader-done` when it finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
 export function initGooeyPreloader() {
@@ -45,6 +49,12 @@ export function initGooeyPreloader() {
   var markStrokeColor = ds.markStrokeColor || 'var(--_colour---colour--sage, #bdc6b8)';
   var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 32.25));
   var markDraw = { t: 0 };
+  var SEEN_KEY = 'noa:preloader-seen';
+  var repeatFull = ds.repeat === 'full';
+  var repeatDuration = clamp(0.3, 1.5, num(ds.repeatDuration, 0.6));
+  var quick = false, quickTween = null;
+  function seen() { try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
+  function markSeen() { try { sessionStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
 
   var loader = q('gp-loader'), svg = q('gp-svg'), page = q('gp-page'), blobGroup = q('gp-blobs');
   var blobFilter = q('gp-filter'), mark = q('gp-mark'), count = q('gp-count'), pageImg = q('gp-page-img');
@@ -179,26 +189,30 @@ export function initGooeyPreloader() {
     if (pageImg) gsap.set(pageImg, { scale: reduced ? 1 : PAGE_ZOOM, force3D: true });
     if (lines.length) gsap.set(lines, { yPercent: reduced ? 0 : LINE_PARK, force3D: true });
   }
+  function emit(name) { root.dispatchEvent(new CustomEvent('anm:preloader-' + name, { bubbles: true })); }
   function buildExit() {
     if (exitTl) exitTl.kill();
     var full = Math.hypot(w, h) / 2 + 2;
+    var reveal = quick ? Math.min(revealDuration, 0.9) : revealDuration;
     var tl = gsap.timeline({ onComplete: done });
     tl.to(goo, { blobs: 0, duration: 0.5, ease: 'annnimate', onUpdate: applyBlur }, 0);
     if (digits.length) tl.to(digits, { yPercent: '-=110', duration: 0.6, ease: 'annnimateInOut' }, 0);
     tl.fromTo(page, { opacity: 0 }, { opacity: 1, duration: PHOTO_IN, ease: 'annnimate' }, OPEN_AT);
-    tl.fromTo(clip, { r: parseFloat(mass.getAttribute('r')) || disc / 2 }, { r: full, duration: revealDuration, ease: 'annnimateInOut', onUpdate: applyClip }, OPEN_AT);
+    tl.fromTo(clip, { r: parseFloat(mass.getAttribute('r')) || disc / 2 }, { r: full, duration: reveal, ease: 'annnimateInOut', onUpdate: applyClip }, OPEN_AT);
     if (mark) {
       // Finish the logo (full outline + fill), then fade it out while the circle opens.
       if (markShapes.length) {
         tl.to(markDraw, { t: 1, duration: 0.2, ease: 'annnimate', onUpdate: function () { setDraw(markDraw.t); } }, 0);
         tl.to(markShapes, { fillOpacity: 1, strokeOpacity: 0, duration: 0.2, ease: 'annnimate' }, 0);
       }
-      tl.fromTo(mark, { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 0.92, duration: revealDuration * MARK_OUT, ease: 'annnimateInOut' }, OPEN_AT + 0.1);
+      tl.fromTo(mark, { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 0.92, duration: reveal * MARK_OUT, ease: 'annnimateInOut' }, OPEN_AT + 0.1);
     }
-    if (pageImg) tl.fromTo(pageImg, { scale: PAGE_ZOOM }, { scale: 1, duration: revealDuration, ease: 'annnimateInOut', force3D: true }, OPEN_AT);
-    if (lines.length) tl.to(lines, { yPercent: 0, duration: 0.9, ease: 'annnimate', stagger: 0.08, force3D: true }, OPEN_AT + revealDuration * 0.6);
+    if (pageImg) tl.fromTo(pageImg, { scale: PAGE_ZOOM }, { scale: 1, duration: reveal, ease: 'annnimateInOut', force3D: true }, OPEN_AT);
+    if (lines.length) tl.to(lines, { yPercent: 0, duration: 0.9, ease: 'annnimate', stagger: 0.08, force3D: true }, OPEN_AT + reveal * 0.6);
     // Nav and scroll come back while the circle is still growing.
-    tl.call(release, null, OPEN_AT + revealDuration * 0.6);
+    tl.call(release, null, OPEN_AT + reveal * 0.6);
+    // Hero text starts as the circle is about half open, so it lands just after the reveal.
+    tl.call(emit, ['reveal'], OPEN_AT + reveal * 0.45);
     exitTl = tl;
   }
   function done() {
@@ -209,11 +223,13 @@ export function initGooeyPreloader() {
     loader.classList.add('is-done');
     loader.setAttribute('aria-valuenow', '100');
     release();
-    root.dispatchEvent(new CustomEvent('anm:preloader-done', { bubbles: true }));
+    markSeen();
+    emit('done');
   }
   function finish() {
     running = false;
     if (reduced) {
+      emit('reveal');
       gsap.set(page, { opacity: 1 });
       page.style.removeProperty('--gp-r');
       if (mark) gsap.to(mark, { autoAlpha: 0, duration: 0.3, ease: 'none' });
@@ -241,7 +257,17 @@ export function initGooeyPreloader() {
     paint();
     if (target >= 1 && prog.v >= FINISH_AT && smoothstep(MARK_FROM, 1, flow.v) >= MARK_REVEAL) finish();
   }
-  function play() {
+  // Short replay for repeat visits: the blobs close in and the logo draws in repeatDuration, then the
+  // normal exit runs. The counter is skipped.
+  function playQuick() {
+    if (count) gsap.set(count, { autoAlpha: 0 });
+    prog.v = 1; target = 1; flow.v = 0.45; paint();
+    quickTween = gsap.to(flow, { v: 1, duration: repeatDuration, ease: 'annnimateInOut', onUpdate: paint, onComplete: finish });
+  }
+  function play(opts) {
+    quick = !reduced && !repeatFull && !(opts && opts.full) && seen();
+    if (quickTween) quickTween.kill(); quickTween = null;
+    if (count) gsap.set(count, { clearProps: 'opacity,visibility' });
     if (exitTl) exitTl.kill(); exitTl = null;
     if (follow) follow.kill();
     gsap.killTweensOf([goo, clip, loader, mark, page, markDraw].concat(markShapes));
@@ -253,6 +279,8 @@ export function initGooeyPreloader() {
     prog.v = 0; landedAt = 0; flow.v = 0; flow.t = 0; target = 0;
     buildBlobs(); buildCounter(); measureCount(); parkPage(); paint();
     startedAt = performance.now();
+    emit('start');
+    if (quick) { playQuick(); return; }
     running = true;
   }
 
@@ -273,5 +301,6 @@ export function initGooeyPreloader() {
   gsap.ticker.add(tick);
   if (document.fonts) document.fonts.ready.then(function () { if (running) measureCount(); });
   play();
+  // window.gooeyPreloader.play() replays (short if already seen); play({ full: true }) forces the full run.
   window.gooeyPreloader = { play: play };
 }

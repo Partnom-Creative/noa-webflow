@@ -27,3 +27,8 @@
 .gp_digit { display: block; height: 1em; overflow: hidden; }
 .gp_strip { display: block; will-change: transform; }
 .gp_cell { display: block; height: 1em; line-height: 1em; text-align: center; }
+
+/* Hero intro masks (hero-intro.js wraps each title word and each meta line). The padding
+   keeps descenders inside the mask; the negative margin gives the space back to the layout. */
+.hero_mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.hero_mask_inner { display: inline-block; will-change: transform; }
