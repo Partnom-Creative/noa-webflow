@@ -1,0 +1,540 @@
+// Column Gallery: vanilla port of the Annnimate React component for Webflow.
+// Hover a column and a slice of its photo rises from the bottom edge; click and the other columns open
+// outward until the slices join into one full-bleed picture, with title, copy and a round detail image on top.
+//
+// Markup lives in the Designer (section under the hero):
+//   [data-anm-column-gallery]               root. Config attributes (all optional):
+//       data-anm-columns="4"                  how many chapters show as columns (3-5)
+//       data-anm-duration="0.6"               how long a slice takes to rise (0.3-0.9)
+//       data-anm-stagger="0.08"               delay between columns as the photo spreads (0-0.16)
+//       data-anm-line-alpha="0.3"             how strongly the hairlines show over the photo (0-0.6)
+//       data-anm-trigger="click"              "click" or "hover" spreads the photo across every column
+//     [data-anm-cg-chapters]                hidden list of chapters, each one:
+//       [data-anm-cg-chapter] data-title, data-lead, data-desc, data-image, data-position, data-thumb
+//     [data-anm-cg-content]                 headline + [data-anm-cg-cols] (columns are built here)
+//     [data-anm-cg-layers]                  photo layers are built here
+// Edit chapters in the Designer: select a chapter div > Settings > Custom attributes.
+import { gsap, CustomEase } from '../../lib/gsap-global.js';
+
+const RISE_EASE = 'annnimateInOut';
+const SPREAD_EASE = 'annnimate';
+const CORNER_LAG = 0.06;
+const HANDOVER = 0.1;
+const DROP_DELAY = 0.08;
+const DROP_SCALE = 0.65;
+const SPREAD_SCALE = 1.15;
+const CLOSE_SCALE = 0.8;
+const CLOSE_STAGGER_SCALE = 0.75;
+const LABEL_DUR = 0.5;
+const PANEL_IN = 0.9;
+const PANEL_OUT = 0.35;
+const PANEL_AT = 0.12;
+const LINE_FADE = 0.6;
+const LINE_HOLD = 0.45;
+const MASK_PARK = 120;
+const DESC_PARK = 14;
+const THUMB_PARK = 0.6;
+const ARROW_SVG = '<svg class="cg_close_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+  '<path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let uid = 0;
+
+function toNumber(value, fallback) {
+  const n = parseFloat(value);
+  return isNaN(n) ? fallback : n;
+}
+
+export function initColumnGalleries() {
+  CustomEase.create('annnimate', 'M0,0 C0.3,0.9 0.1,1 1,1');
+  CustomEase.create('annnimateInOut', 'M0,0 C0.7,0 0.16,1 1,1');
+  const instances = Array.from(document.querySelectorAll('[data-anm-column-gallery]')).map(createColumnGallery).filter(Boolean);
+  window.columnGalleries = instances;
+  return instances;
+}
+
+export function createColumnGallery(container) {
+  // --- 1. Selectors ---
+  const chaptersData = container.querySelector('[data-anm-cg-chapters]');
+  const content = container.querySelector('[data-anm-cg-content]');
+  const colsWrap = container.querySelector('[data-anm-cg-cols]');
+  const layersWrap = container.querySelector('[data-anm-cg-layers]');
+  const chapterEls = chaptersData ? Array.from(chaptersData.querySelectorAll('[data-anm-cg-chapter]')) : [];
+  if (!content || !colsWrap || !layersWrap || !chapterEls.length) return null;
+
+  // --- 2. Config ---
+  const ds = container.dataset;
+  const columns = Math.min(5, Math.max(3, Math.trunc(toNumber(ds.anmColumns, 4)) || 4));
+  const duration = toNumber(ds.anmDuration, 0.6);
+  const stagger = toNumber(ds.anmStagger, 0.08);
+  const lineAlpha = toNumber(ds.anmLineAlpha, 0.3);
+  const trigger = ds.anmTrigger === 'hover' ? 'hover' : 'click';
+
+  // --- 4. State ---
+  const id = ++uid;
+  const dropDur = duration * DROP_SCALE;
+  const spreadDur = duration * SPREAD_SCALE;
+  const closeDur = duration * CLOSE_SCALE;
+  const closeStagger = stagger * CLOSE_STAGGER_SCALE;
+  const n = Math.min(columns, chapterEls.length);
+  const chapters = chapterEls.slice(0, n).map(function (el) {
+    return {
+      title: el.dataset.title || '',
+      lead: el.dataset.lead || '',
+      desc: el.dataset.desc || '',
+      image: el.dataset.image || '',
+      position: el.dataset.position || '',
+      thumb: el.dataset.thumb || '',
+    };
+  });
+  let cols = [];
+  let layers = [];
+  let hoverCol = -1;
+  let expanded = -1;
+  let lastPointer = 'mouse';
+  let pointerInside = false;
+  let zTop = 1;
+  let tl = null;
+  let landing = -2;
+  // Reduced motion: everything still happens, near-instantly.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // --- 5. Helpers ---
+  function cornerVar(i, side) {
+    return '--cg-' + i + side;
+  }
+
+  function clipTemplate() {
+    const pts = ['0% 100%'];
+    for (let i = 0; i < n; i++) {
+      pts.push((i / n * 100) + '% calc(100% - var(' + cornerVar(i, 'a') + ', 0) * 100%)');
+      pts.push(((i + 1) / n * 100) + '% calc(100% - var(' + cornerVar(i, 'b') + ', 0) * 100%)');
+    }
+    pts.push('100% 100%');
+    return 'polygon(' + pts.join(', ') + ')';
+  }
+
+  function makeEl(tag, className, parent) {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function buildColumns() {
+    container.style.setProperty('--cg-cols', String(n));
+    colsWrap.textContent = '';
+    cols = chapters.map(function (ch, i) {
+      const btn = makeEl('button', 'cg_col', colsWrap);
+      btn.type = 'button';
+      if (i) makeEl('span', 'cg_col_line', btn);
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', 'cg-panel-' + id + '-' + i);
+      const label = makeEl('span', 'cg_label', btn);
+      makeEl('span', 'cg_label_text', label).textContent = ch.title;
+      return btn;
+    });
+  }
+
+  function buildPanel(ch, j, layerEl) {
+    const panel = makeEl('div', 'cg_panel', layerEl);
+    panel.id = 'cg-panel-' + id + '-' + j;
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', ch.title);
+    const title = makeEl('h3', 'cg_title', panel);
+    const titleText = makeEl('span', 'cg_title_text', title);
+    titleText.textContent = ch.title;
+    const desc = makeEl('p', 'cg_desc', panel);
+    makeEl('span', 'cg_desc_lead', desc).textContent = ch.lead;
+    desc.appendChild(document.createTextNode(' ' + ch.desc));
+    const slot = makeEl('div', 'cg_thumb_slot', panel);
+    const thumb = makeEl('div', 'cg_thumb', slot);
+    const thumbImg = makeEl('img', 'cg_thumb_img', thumb);
+    thumbImg.src = ch.thumb;
+    thumbImg.alt = '';
+    thumbImg.loading = 'lazy';
+    const close = makeEl('button', 'cg_close', panel);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Back to all chapters');
+    close.innerHTML = ARROW_SVG;
+    return { panel: panel, title: titleText, desc: desc, thumb: thumb, close: close };
+  }
+
+  function buildLayers() {
+    layersWrap.textContent = '';
+    layers = chapters.map(function (ch, j) {
+      const el = makeEl('div', 'cg_layer', layersWrap);
+      el.style.clipPath = clipTemplate();
+      const img = makeEl('img', 'cg_layer_img', el);
+      img.src = ch.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      if (ch.position) img.style.objectPosition = ch.position;
+      makeEl('div', 'cg_layer_scrim', el);
+      const twin = content.cloneNode(true);
+      twin.classList.add('cg_twin');
+      twin.removeAttribute('data-anm-cg-content');
+      twin.querySelector('[data-anm-cg-cols]').removeAttribute('data-anm-cg-cols');
+      twin.setAttribute('aria-hidden', 'true');
+      twin.inert = true;
+      el.appendChild(twin);
+      const parts = buildPanel(ch, j, el);
+      parts.el = el;
+      parts.labels = Array.from(twin.querySelectorAll('.cg_label_text'));
+      parts.lines = [null].concat(Array.from(twin.querySelectorAll('.cg_col_line')));
+      return parts;
+    });
+  }
+
+  function desiredUp(j, i, exp, hov) {
+    if (exp >= 0) return j === exp ? 1 : 0;
+    return j === hov && i === hov ? 1 : 0;
+  }
+
+  function readNum(target, prop) {
+    return parseFloat(gsap.getProperty(target, prop)) || 0;
+  }
+
+  const liveCur = {
+    col: function (j, i, side) { return readNum(layers[j].el, cornerVar(i, side)); },
+    line: function (j, i) { return readNum(layers[j].lines[i], 'opacity'); },
+    panel: function (j) {
+      const L = layers[j];
+      const y = readNum(L.title, 'yPercent');
+      const a = readNum(L.close, 'opacity');
+      const sunk = L.labels.every(function (el) { return readNum(el, 'yPercent') >= MASK_PARK; });
+      const risen = L.labels.every(function (el) { return readNum(el, 'yPercent') === 0; });
+      if (y === 0 && a === 1 && sunk && !L.panel.inert) return 1;
+      if (y >= MASK_PARK && a === 0 && readNum(L.desc, 'opacity') === 0 && readNum(L.thumb, 'opacity') === 0 && risen && L.panel.inert) return 0;
+      return 0.5;
+    },
+  };
+
+  function colFromX(x) {
+    const r = container.getBoundingClientRect();
+    return Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)));
+  }
+
+  function sideOfCenter(i, x) {
+    if (x == null) return 1;
+    const r = container.getBoundingClientRect();
+    return x < r.left + (i + 0.5) * r.width / n ? 1 : -1;
+  }
+
+  function syncAria() {
+    cols.forEach(function (btn, i) { btn.setAttribute('aria-expanded', String(i === expanded)); });
+    container.classList.toggle('is-expanded', expanded >= 0);
+  }
+
+  function setPanelLive(L, on) {
+    L.panel.inert = !on;
+    L.panel.setAttribute('aria-hidden', String(!on));
+  }
+
+  // --- 6. Animation routines ---
+  function addColumn(t, cur, j, i, value, at, lead, ease, dur) {
+    const el = layers[j].el;
+    const sides = lead === 'b' ? ['b', 'a'] : ['a', 'b'];
+    let added = false;
+    sides.forEach(function (side, k) {
+      if (cur.col(j, i, side) === value) return;
+      const vars = { duration: dur, ease: ease };
+      vars[cornerVar(i, side)] = value;
+      t.to(el, vars, at + (lead && k ? CORNER_LAG : 0));
+      added = true;
+    });
+    return added;
+  }
+
+  function raise(t, j, at) {
+    t.set(layers[j].el, { zIndex: ++zTop }, at);
+  }
+
+  function setLine(t, cur, j, i, value, at, dur) {
+    const line = layers[j].lines[i];
+    if (!line || cur.line(j, i) === value) return;
+    t.to(line, { opacity: value, duration: dur, ease: RISE_EASE }, at);
+  }
+
+  function restoreLines(t, cur, j) {
+    for (let i = 1; i < n; i++) setLine(t, cur, j, i, lineAlpha, 0, PANEL_OUT);
+  }
+
+  function showPanel(t, L, at) {
+    t.call(setPanelLive, [L, true], at);
+    t.to(L.labels, { yPercent: MASK_PARK, duration: LABEL_DUR, ease: RISE_EASE, stagger: 0.03, force3D: true }, at);
+    t.to(L.title, { yPercent: 0, duration: PANEL_IN, ease: SPREAD_EASE, force3D: true }, at + 0.18);
+    t.to(L.desc, { opacity: 1, y: 0, duration: PANEL_IN, ease: SPREAD_EASE, force3D: true }, at + 0.28);
+    t.to(L.thumb, { opacity: 1, scale: 1, duration: PANEL_IN, ease: SPREAD_EASE, force3D: true }, at + 0.36);
+    t.to(L.close, { opacity: 1, duration: PANEL_IN * 0.6, ease: SPREAD_EASE }, at + 0.44);
+  }
+
+  function hidePanel(t, L, at) {
+    t.call(setPanelLive, [L, false], at);
+    t.to([L.desc, L.thumb, L.close], { opacity: 0, duration: PANEL_OUT, ease: RISE_EASE }, at);
+    t.to(L.title, { yPercent: MASK_PARK, duration: PANEL_OUT, ease: RISE_EASE, force3D: true }, at);
+    t.set(L.desc, { y: DESC_PARK }, at + PANEL_OUT);
+    t.set(L.thumb, { scale: THUMB_PARK }, at + PANEL_OUT);
+    t.to(L.labels, { yPercent: 0, duration: LABEL_DUR, ease: SPREAD_EASE, stagger: 0.03, force3D: true }, at + 0.2);
+  }
+
+  function settlePanels(t, cur, exp, at) {
+    layers.forEach(function (L, j) {
+      const state = cur.panel(j);
+      if (j === exp && state !== 1) showPanel(t, L, at);
+      if (j !== exp && state !== 0) hidePanel(t, L, 0);
+    });
+  }
+
+  function buildHover(cur, to, dir) {
+    const t = gsap.timeline();
+    let dropped = false;
+    layers.forEach(function (L, j) {
+      for (let i = 0; i < n; i++) {
+        if (desiredUp(j, i, -1, to)) continue;
+        if (addColumn(t, cur, j, i, 0, 0, dir > 0 ? 'b' : 'a', RISE_EASE, dropDur)) dropped = true;
+      }
+    });
+    if (to >= 0) {
+      const at = dropped ? HANDOVER : 0;
+      raise(t, to, at);
+      addColumn(t, cur, to, to, 1, at, dir > 0 ? 'a' : 'b', RISE_EASE, duration);
+    }
+    layers.forEach(function (L, j) { restoreLines(t, cur, j); });
+    settlePanels(t, cur, -1, 0);
+    return t;
+  }
+
+  function buildExpand(cur, c) {
+    const t = gsap.timeline();
+    const cUp = cur.col(c, c, 'a') === 1 && cur.col(c, c, 'b') === 1;
+    const starts = [];
+    let last = 0;
+    raise(t, c, 0);
+    for (let i = 0; i < n; i++) {
+      const d = Math.abs(i - c);
+      starts[i] = (cUp ? Math.max(0, d - 1) : d) * stagger;
+      const lead = i === c ? null : (i > c ? 'a' : 'b');
+      if (addColumn(t, cur, c, i, 1, starts[i], lead, SPREAD_EASE, spreadDur)) last = Math.max(last, starts[i]);
+    }
+    for (let i = 1; i < n; i++) {
+      setLine(t, cur, c, i, 0, Math.max(starts[i - 1], starts[i]) + CORNER_LAG + spreadDur * LINE_HOLD, LINE_FADE);
+    }
+    layers.forEach(function (L, j) {
+      if (j === c) return;
+      for (let i = 0; i < n; i++) addColumn(t, cur, j, i, 0, 0, null, RISE_EASE, dropDur);
+      restoreLines(t, cur, j);
+    });
+    settlePanels(t, cur, c, PANEL_AT + last * 0.5);
+    return t;
+  }
+
+  function buildCollapse(cur, c, k, toward) {
+    const t = gsap.timeline();
+    let maxD = 0;
+    for (let i = 0; i < n; i++) maxD = Math.max(maxD, Math.abs(i - toward));
+    settlePanels(t, cur, -1, 0);
+    layers.forEach(function (L, j) { restoreLines(t, cur, j); });
+    for (let i = 0; i < n; i++) {
+      if (i === k && k === c) {
+        addColumn(t, cur, c, i, 1, 0, null, RISE_EASE, duration);
+        continue;
+      }
+      const d = Math.abs(i - toward);
+      const lead = i === toward ? null : (i > toward ? 'b' : 'a');
+      addColumn(t, cur, c, i, 0, DROP_DELAY + (maxD - d) * closeStagger, lead, RISE_EASE, closeDur);
+    }
+    layers.forEach(function (L, j) {
+      if (j === c || j === k) return;
+      for (let i = 0; i < n; i++) addColumn(t, cur, j, i, 0, 0, null, RISE_EASE, dropDur);
+    });
+    if (k >= 0 && k !== c) {
+      const at = DROP_DELAY + maxD * closeStagger;
+      raise(t, k, at);
+      addColumn(t, cur, k, k, 1, at, null, RISE_EASE, duration);
+    }
+    return t;
+  }
+
+  function go(build) {
+    if (tl) tl.kill();
+    landing = -2;
+    tl = build(liveCur);
+    if (reduce.matches) tl.timeScale(20);
+    return tl;
+  }
+
+  function expand(i, focusClose) {
+    if (i < 0 || i >= n) return;
+    expanded = i;
+    syncAria();
+    go(function (cur) { return buildExpand(cur, i); });
+    if (focusClose) tl.call(function () { layers[i].close.focus({ preventScroll: true }); }, null, PANEL_AT + stagger * n);
+  }
+
+  function collapse(k, toward) {
+    const c = expanded;
+    if (c < 0) return;
+    expanded = -1;
+    syncAria();
+    go(function (cur) { return buildCollapse(cur, c, k, toward < 0 ? c : toward); });
+    landing = k;
+    tl.eventCallback('onComplete', onCollapseLanded);
+  }
+
+  // A collapse keeps its direction: hovers that arrive mid-collapse are held and replayed once it lands.
+  function onCollapseLanded() {
+    const from = landing;
+    landing = -2;
+    if (hoverCol === from) return;
+    if (trigger === 'hover' && hoverCol >= 0) { expand(hoverCol, false); return; }
+    const dir = hoverCol >= 0 && from >= 0 ? (hoverCol > from ? 1 : -1) : 1;
+    const to = hoverCol;
+    go(function (cur) { return buildHover(cur, to, dir); });
+  }
+
+  function changeHover(i, x) {
+    const prev = hoverCol;
+    hoverCol = i;
+    if (landing > -2) return;
+    if (trigger === 'hover') {
+      if (expanded !== i) expand(i, false);
+      return;
+    }
+    if (expanded >= 0) return;
+    const dir = prev >= 0 ? (i > prev ? 1 : -1) : sideOfCenter(i, x);
+    go(function (cur) { return buildHover(cur, i, dir); });
+  }
+
+  function leave(x) {
+    const prev = hoverCol;
+    if (prev < 0) return;
+    hoverCol = -1;
+    if (landing > -2) return;
+    if (expanded >= 0) {
+      if (trigger === 'hover') collapse(-1, prev);
+      return;
+    }
+    const dir = -sideOfCenter(prev, x);
+    go(function (cur) { return buildHover(cur, -1, dir); });
+  }
+
+  function resetRest() {
+    layers.forEach(function (L) {
+      const vars = { zIndex: 1 };
+      for (let i = 0; i < n; i++) { vars[cornerVar(i, 'a')] = 0; vars[cornerVar(i, 'b')] = 0; }
+      gsap.set(L.el, vars);
+      gsap.set(L.title, { yPercent: MASK_PARK, y: 0 });
+      gsap.set([L.desc, L.close], { opacity: 0 });
+      gsap.set(L.desc, { y: DESC_PARK });
+      gsap.set(L.thumb, { opacity: 0, scale: THUMB_PARK, force3D: true });
+      gsap.set(L.labels, { yPercent: 0, y: 0 });
+      gsap.set(L.lines.slice(1), { opacity: lineAlpha });
+      setPanelLive(L, false);
+    });
+    zTop = 1;
+  }
+
+  // --- 7. Event listeners ---
+  function onPointerDown(e) {
+    lastPointer = e.pointerType || 'mouse';
+  }
+
+  function onPointerMove(e) {
+    if (e.pointerType === 'touch') return;
+    lastPointer = e.pointerType || 'mouse';
+    pointerInside = true;
+    const i = colFromX(e.clientX);
+    if (i !== hoverCol) changeHover(i, e.clientX);
+  }
+
+  function onPointerLeave(e) {
+    if (e.pointerType === 'touch') return;
+    pointerInside = false;
+    leave(e.clientX);
+  }
+
+  function onColClick(i, e) {
+    const keyboard = e.detail === 0;
+    const touch = !keyboard && lastPointer === 'touch';
+    if (expanded >= 0) {
+      if (touch) collapse(-1, i);
+      else collapse(i, i);
+      return;
+    }
+    if (trigger === 'hover' && !touch && !keyboard) return;
+    expand(i, keyboard);
+  }
+
+  function onColFocus(i) {
+    if (i !== hoverCol && !pointerInside && cols[i].matches(':focus-visible')) changeHover(i, null);
+  }
+
+  function onFocusOut(e) {
+    if (pointerInside || container.contains(e.relatedTarget)) return;
+    leave(null);
+  }
+
+  function closeFromPanel(e) {
+    const c = expanded;
+    if (c < 0) return;
+    const keyboard = !e || e.detail === 0 || e.key === 'Escape';
+    if (keyboard) {
+      hoverCol = c;
+      collapse(c, c);
+      cols[c].focus({ preventScroll: true });
+      return;
+    }
+    if (lastPointer === 'touch') collapse(-1, c);
+    else collapse(hoverCol, hoverCol >= 0 ? hoverCol : c);
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Escape' && expanded >= 0) closeFromPanel(e);
+  }
+
+  buildColumns();
+  buildLayers();
+
+  const colHandlers = cols.map(function (btn, i) {
+    const onClick = function (e) { onColClick(i, e); };
+    const onFocus = function () { onColFocus(i); };
+    btn.addEventListener('click', onClick);
+    btn.addEventListener('focus', onFocus);
+    return { btn: btn, onClick: onClick, onFocus: onFocus };
+  });
+  layers.forEach(function (L) { L.close.addEventListener('click', closeFromPanel); });
+  container.addEventListener('pointerdown', onPointerDown);
+  container.addEventListener('pointermove', onPointerMove);
+  container.addEventListener('pointerleave', onPointerLeave);
+  container.addEventListener('focusout', onFocusOut);
+  container.addEventListener('keydown', onKeyDown);
+
+  // --- 8. Initial DOM state ---
+  resetRest();
+  container.classList.add('is-ready');
+
+  // --- 10. Public API ---
+  function kill() {
+    colHandlers.forEach(function (h) {
+      h.btn.removeEventListener('click', h.onClick);
+      h.btn.removeEventListener('focus', h.onFocus);
+    });
+    container.removeEventListener('pointerdown', onPointerDown);
+    container.removeEventListener('pointermove', onPointerMove);
+    container.removeEventListener('pointerleave', onPointerLeave);
+    container.removeEventListener('focusout', onFocusOut);
+    container.removeEventListener('keydown', onKeyDown);
+    if (tl) tl.kill();
+    colsWrap.innerHTML = '';
+    layersWrap.innerHTML = '';
+    container.style.removeProperty('--cg-cols');
+    container.classList.remove('is-ready', 'is-expanded');
+  }
+
+  return {
+    el: container,
+    expand: function (i) { expand(i, false); },
+    collapse: function () { hoverCol = -1; collapse(-1, -1); },
+    kill: kill,
+  };
+}
