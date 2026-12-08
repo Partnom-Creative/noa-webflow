@@ -22,8 +22,9 @@ import routes from './routes.js';
 
   function css(href) {
     // While the <head> is still being parsed, document.write makes the stylesheet
-    // render-blocking, so there is no flash of unstyled content.
-    if (document.readyState === 'loading' && !dev) {
+    // render-blocking, so there is no flash of unstyled content. Browsers ignore
+    // document.write from async/defer scripts, so those fall back to a normal <link>.
+    if (document.readyState === 'loading' && !me.async && !me.defer && !dev) {
       document.write('<link rel="stylesheet" href="' + href + '">');
     } else {
       var l = document.createElement('link');
