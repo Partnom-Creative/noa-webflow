@@ -32,3 +32,11 @@
    keeps descenders inside the mask; the negative margin gives the space back to the layout. */
 .hero_mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
 .hero_mask_inner { display: inline-block; will-change: transform; }
+
+/* Hero shrink (hero-shrink.js): the hero sticks while its track scrolls past. The card text and
+   wordmark start hidden below / transparent so nothing flashes before the script runs. */
+.hs_track > .hero { position: sticky; top: 0; }
+.hs_text { transform: translate3d(0, 110vh, 0); opacity: 0; will-change: transform, opacity; }
+.hs_logo { opacity: 0; will-change: transform, opacity; }
+.hs_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
+.gp_page_img video { transform-origin: 50% 50%; will-change: transform; }
