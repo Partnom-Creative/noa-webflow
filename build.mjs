@@ -77,7 +77,8 @@ if (dev) {
       });
     },
   };
-  const ctx = await esbuild.context({ ...modules, plugins: [cleanDist, rebuildLoader] });
+  rmSync(OUT, { recursive: true, force: true }); // once at startup, so snapshot pages in .dev/ survive rebuilds
+  const ctx = await esbuild.context({ ...modules, plugins: [rebuildLoader] });
   await ctx.watch();
   await ctx.serve({ servedir: OUT, port: PORT, cors: { origin: '*' } });
   console.log(`\nServing .dev/ on http://localhost:${PORT}`);

@@ -29,6 +29,7 @@ _archive/            the old Slater/footer versions, kept for reference
 npm run dev       # watch + serve on http://localhost:3333
 npm run build     # production build into dist/
 npm run release   # build, bump version, commit, tag, push (add -- minor / -- major)
+npm run snapshot  # copy a live page into .dev/ so `npm run dev` runs your local code on real markup
 ```
 
 ## Testing local code on the real site

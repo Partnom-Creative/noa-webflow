@@ -2,8 +2,11 @@
 // Gooey Preloader: vanilla port of the Annnimate React component for Webflow.
 // Markup lives in the Designer (hero = [data-anm-gooey-preloader]). Config via attributes on the hero:
 // data-min-duration (0.8-6), data-goo (6-24), data-blobs (3-8), data-reveal-duration (0.5-2).
+// Logo ([data-anm-gp-mark] svg): its outline draws on while the blobs gather (DrawSVG), the fill
+// fades in at the end, and it fades away as the circle opens. data-mark-stroke = outline width in px (default 1.25).
 // Fires `anm:preloader-done` on the hero (bubbles) when the reveal finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 
 export function initGooeyPreloader() {
 
@@ -11,7 +14,7 @@ export function initGooeyPreloader() {
   function release() { de.classList.remove('gp-loading'); }
   var root = document.querySelector('[data-anm-gooey-preloader]');
   if (!root) { release(); return; }
-  gsap.registerPlugin(CustomEase);
+  gsap.registerPlugin(CustomEase, DrawSVGPlugin);
   CustomEase.create('annnimate', 'M0,0 C0.3,0.9 0.1,1 1,1');
   CustomEase.create('annnimateInOut', 'M0,0 C0.7,0 0.16,1 1,1');
 
@@ -21,6 +24,8 @@ export function initGooeyPreloader() {
   var JITTER = [0.2, -0.15, 0.1, -0.25, 0.05, 0.18, -0.1, 0.22];
   var SWIRL = 1.1, STEPS = 4, STEP_AT = [0.12, 0.4, 0.68, 0.96], STEP_DUR = 0.55, FINISH_AT = 0.985;
   var FLOW_EASE = 6, STEP_HOLD = 0.1, LOWER = 0.45, MARK_SHARE = 0.48, MARK_FROM = 0.8, MARK_REVEAL = 0.95;
+  // Logo timing, as fractions of the blob progress: outline draws DRAW_FROM..DRAW_TO, fill fades in MARK_FROM..1.
+  var DRAW_FROM = 0.06, DRAW_TO = 0.88, MARK_OUT = 0.5;
   var OPEN_AT = 0, PHOTO_IN = 0.4, RING_GAP = 32, PAGE_ZOOM = 1.3, LINE_PARK = 115, MAX_WAIT = 8;
 
   function num(v, f) { var n = parseFloat(v); return isNaN(n) ? f : n; }
@@ -32,12 +37,15 @@ export function initGooeyPreloader() {
   var gooStrength = clamp(6, 24, num(ds.goo, 14));
   var blobCount = Math.round(clamp(3, 8, num(ds.blobs, 5)));
   var revealDuration = clamp(0.5, 2, num(ds.revealDuration, 1.1));
+  var markStroke = clamp(0.5, 4, num(ds.markStroke, 1.25));
 
   var loader = q('gp-loader'), svg = q('gp-svg'), page = q('gp-page'), blobGroup = q('gp-blobs');
   var blobFilter = q('gp-filter'), mark = q('gp-mark'), count = q('gp-count'), pageImg = q('gp-page-img');
   var lines = [].slice.call(root.querySelectorAll('[data-anm-gp-line]'));
   if (!loader || !svg || !page || !blobGroup || !blobFilter) { release(); return; }
   var blobBlur = blobFilter.querySelector('feGaussianBlur');
+  var markSvg = mark && mark.querySelector('svg');
+  var markShapes = markSvg ? [].slice.call(markSvg.querySelectorAll('path, circle, ellipse, rect, polygon, polyline, line')) : [];
 
   var prog = { v: 0 }, flow = { v: 0, t: 0 }, goo = { blobs: 0 }, clip = { r: 0 };
   var w = 1, h = 1, disc = 120, blobs = [], mass = null, digits = [];
@@ -65,6 +73,29 @@ export function initGooeyPreloader() {
     disc = clamp(120, 210, w * 0.12);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     root.style.setProperty('--gp-mark', Math.round(disc * MARK_SHARE) + 'px');
+    sizeMarkStroke();
+  }
+  // Outline width in the logo's own units, so it is markStroke px on screen whatever the logo size.
+  function sizeMarkStroke() {
+    if (!markShapes.length) return;
+    var vb = markSvg.viewBox && markSvg.viewBox.baseVal;
+    var units = vb && vb.width ? vb.width : markSvg.getBoundingClientRect().width || 1;
+    var px = disc * MARK_SHARE;
+    gsap.set(markShapes, { attr: { 'stroke-width': (markStroke * units / px).toFixed(4) } });
+  }
+  function resetMark() {
+    if (!markShapes.length) return;
+    gsap.set(markShapes, {
+      attr: { stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+      fillOpacity: reduced ? 1 : 0, strokeOpacity: 1, drawSVG: reduced ? '100%' : '0%',
+    });
+  }
+  function paintMark(v) {
+    if (!mark) return;
+    if (!markShapes.length || reduced) { gsap.set(mark, { autoAlpha: reduced ? 1 : smoothstep(MARK_FROM, 1, v) }); return; }
+    var fill = smoothstep(MARK_FROM, 1, v);
+    gsap.set(mark, { autoAlpha: v > 0.001 ? 1 : 0 });
+    gsap.set(markShapes, { drawSVG: (smoothstep(DRAW_FROM, DRAW_TO, v) * 100).toFixed(2) + '%', fillOpacity: fill, strokeOpacity: 1 - fill });
   }
   function applyClip() { page.style.setProperty('--gp-r', clip.r.toFixed(2) + 'px'); }
   function buildBlobs() {
@@ -116,7 +147,7 @@ export function initGooeyPreloader() {
     });
     goo.blobs = reduced ? 0 : gooStrength * smoothstep(0.25, 0.7, v);
     applyBlur();
-    if (mark) gsap.set(mark, { autoAlpha: reduced ? 1 : smoothstep(MARK_FROM, 1, v) });
+    paintMark(v);
     paintCounter(prog.v);
     loader.setAttribute('aria-valuenow', String(Math.round(prog.v * 100)));
   }
@@ -133,7 +164,11 @@ export function initGooeyPreloader() {
     if (digits.length) tl.to(digits, { yPercent: '-=110', duration: 0.6, ease: 'annnimateInOut' }, 0);
     tl.fromTo(page, { opacity: 0 }, { opacity: 1, duration: PHOTO_IN, ease: 'annnimate' }, OPEN_AT);
     tl.fromTo(clip, { r: parseFloat(mass.getAttribute('r')) || disc / 2 }, { r: full, duration: revealDuration, ease: 'annnimateInOut', onUpdate: applyClip }, OPEN_AT);
-    if (mark) tl.to(mark, { autoAlpha: 1, duration: 0.45, ease: 'annnimate' }, 0);
+    if (mark) {
+      // Finish the logo (full outline + fill), then fade it out while the circle opens.
+      if (markShapes.length) tl.to(markShapes, { drawSVG: '100%', fillOpacity: 1, strokeOpacity: 0, duration: 0.2, ease: 'annnimate' }, 0);
+      tl.fromTo(mark, { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 0.92, duration: revealDuration * MARK_OUT, ease: 'annnimateInOut' }, OPEN_AT + 0.1);
+    }
     if (pageImg) tl.fromTo(pageImg, { scale: PAGE_ZOOM }, { scale: 1, duration: revealDuration, ease: 'annnimateInOut', force3D: true }, OPEN_AT);
     if (lines.length) tl.to(lines, { yPercent: 0, duration: 0.9, ease: 'annnimate', stagger: 0.08, force3D: true }, OPEN_AT + revealDuration * 0.6);
     // Nav and scroll come back while the circle is still growing.
@@ -183,7 +218,9 @@ export function initGooeyPreloader() {
   function play() {
     if (exitTl) exitTl.kill(); exitTl = null;
     if (follow) follow.kill();
-    gsap.killTweensOf([goo, clip, loader, mark, page]);
+    gsap.killTweensOf([goo, clip, loader, mark, page].concat(markShapes));
+    if (mark) gsap.set(mark, { scale: 1 });
+    resetMark();
     gsap.set(loader, { autoAlpha: 1 });
     loader.classList.remove('is-done');
     goo.blobs = 0; clip.r = 0; applyClip();
