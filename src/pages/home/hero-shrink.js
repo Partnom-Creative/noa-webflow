@@ -1,7 +1,7 @@
 // Home page only.
 // Hero shrink: the reverse of Annnimate's Word Split Expand. The hero starts full-bleed and, as you
-// scroll, the video closes into a rounded card in the middle of the screen. The headline and paragraph
-// ride the card's bottom edge up into view, the wordmark fades in on the card, and the hero title and
+// scroll, the video closes into a rounded card in the middle of the screen. Once the card has settled,
+// the headline and paragraph fade up under it, the wordmark fades in on the card, and the hero title and
 // meta fade out. Scrolling back plays it in reverse.
 //
 // The video is never resized: a clip-path window closes over it while the video itself scales down
@@ -99,10 +99,26 @@ export function initHeroShrink() {
     }
 
     if (text) {
-      // Rides the card's bottom edge, so the card pushes it up from below the screen.
-      text.style.transform = 'translate3d(0,' + (cy + h / 2 + gap).toFixed(2) + 'px,0)';
-      text.style.opacity = smoothstep(0.3, 0.8, p).toFixed(3);
+      // Sits under the card's bottom edge. It stays hidden while the card moves and only fades in
+      // (on a timer, not the scroll) once the card has settled in the middle of the screen.
+      if (p >= TEXT_SHOW_AT && !textShown) showText(true);
+      else if (p < TEXT_HIDE_AT && textShown) showText(false);
+      var rise = (1 - textIn.v) * TEXT_RISE;
+      text.style.transform = 'translate3d(0,' + (cy + h / 2 + gap + rise).toFixed(2) + 'px,0)';
+      text.style.opacity = textIn.v.toFixed(3);
     }
+  }
+
+  // The text reveal. Hysteresis (show at 0.97, hide below 0.9) stops it flickering around one point.
+  var TEXT_SHOW_AT = 0.97, TEXT_HIDE_AT = 0.9, TEXT_RISE = 18;
+  var textIn = { v: 0 };
+  var textShown = false;
+  function showText(on) {
+    textShown = on;
+    gsap.killTweensOf(textIn);
+    gsap.to(textIn, on
+      ? { v: 1, duration: 0.7, ease: 'power2.out', onUpdate: render }
+      : { v: 0, duration: 0.25, ease: 'power1.in', onUpdate: render });
   }
 
   measure();
