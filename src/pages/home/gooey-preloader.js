@@ -7,7 +7,7 @@
 // (stroke dashes, like GSAP DrawSVG, but able to wrap past the path's start so it can begin anywhere).
 // Hero attributes: data-mark-stroke = outline width in px (default 1.25), data-mark-stroke-color = outline colour
 // (default the site's sage variable), data-mark-draw-from = where on the outline it starts, % of its length
-// (default 32.25 = top centre of the noa mark, so one line runs left and one right).
+// (default 82.25 = bottom centre of the noa mark; 32.25 = top centre, so one line runs left and one right).
 // Fires `anm:preloader-done` on the hero (bubbles) when the reveal finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
@@ -42,7 +42,7 @@ export function initGooeyPreloader() {
   var revealDuration = clamp(0.5, 2, num(ds.revealDuration, 1.1));
   var markStroke = clamp(0.5, 4, num(ds.markStroke, 1.25));
   var markStrokeColor = ds.markStrokeColor || 'var(--_colour---colour--sage, #bdc6b8)';
-  var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 32.25));
+  var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 82.25));
   var markDraw = { t: 0 };
 
   var loader = q('gp-loader'), svg = q('gp-svg'), page = q('gp-page'), blobGroup = q('gp-blobs');
