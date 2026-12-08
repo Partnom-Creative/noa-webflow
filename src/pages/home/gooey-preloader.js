@@ -3,8 +3,7 @@
 // Markup lives in the Designer (hero = [data-anm-gooey-preloader]). Config via attributes on the hero:
 // data-min-duration (0.8-6), data-goo (6-24), data-blobs (3-8), data-reveal-duration (0.5-2).
 // Fires `anm:preloader-done` on the hero (bubbles) when the reveal finishes.
-import { gsap } from 'gsap';
-import { CustomEase } from 'gsap/CustomEase';
+import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
 export function initGooeyPreloader() {
 
