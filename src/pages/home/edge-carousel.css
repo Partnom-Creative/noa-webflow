@@ -43,28 +43,24 @@
   overflow: hidden;
 }
 
-.ec_ready .ec_name,
-.ec_ready .ec_info {
-  opacity: 0;
-  transform: translateY(0.5rem);
-  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+/* The row's own copies keep their text for layout (and screen readers) but never show it: only the centre
+   item's text shows, on the stage, a copy pinned to the centre that the script animates. */
+.ec_ready [data-anm-ec-item] .ec_name,
+.ec_ready [data-anm-ec-item] .ec_info { visibility: hidden; }
+
+.ec_ready .ec_stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--ec-disc);
+  z-index: 2;
   pointer-events: none;
 }
-
-.ec_ready .ec_name { transform: translateY(-0.5rem); }
-
-.ec_ready .is-shown .ec_name,
-.ec_ready .is-shown .ec_info {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
+.ec_ready .ec_stage .ec_img { visibility: hidden; }
+.ec_ready .ec_stage .ec_btn { pointer-events: auto; }
+/* The split lines replace the CSS clamp on the stage copy. */
+.ec_ready .ec_stage .ec_desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
 .ec_arrow { cursor: pointer; }
 .ec_arrow:focus-visible,
 [data-anm-ec-band]:focus-visible { outline: 2px solid var(--_colour---font--primary, #181c16); outline-offset: 4px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ec_ready .ec_name,
-  .ec_ready .ec_info { transition: opacity 0.15s linear; transform: none; }
-}

@@ -2,7 +2,8 @@
 // A row of round photos that never gets cut off at the screen edge: near each side the picture is bent so every
 // disc smears into the border as a streak with a blue rim, and grows back out of a streak on the other side.
 // noa changes: the row is still until someone clicks. Clicking a disc (or an arrow, or the arrow keys) slides
-// it to the centre with a fast, strong power4.out. Hovering a disc shows its name above and its info below.
+// it to the centre with a soft power1.out. Only the centre disc shows its name and info: on each change the old
+// name rolls up out of a mask while the new one rises from below, the description lines stagger in, then the button.
 //
 // Markup lives in the Designer (Portfolio Highlights section, under the Column Gallery):
 //   [data-anm-edge-carousel]            root. Config attributes (all optional):
@@ -18,6 +19,12 @@
 // Each item stays a real DOM element (links, alt text, focus); the script only lays them out along the row and
 // draws the photos with WebGL underneath. Without WebGL the DOM photos show as plain circles.
 import { gsap } from '../../lib/gsap-global.js';
+import { SplitText } from 'gsap/SplitText';
+
+gsap.registerPlugin(SplitText);
+
+const TEXT_EASE = 'power3.out';
+const DESC_LINES = 3;
 
 const DISC_VERT = `
 attribute vec2 aPos;
@@ -160,8 +167,9 @@ export function createEdgeCarousel(container) {
   let target = 0;                      // offset the current slide is heading to
   let tween = null;
   let lastOffset = 0, speed = 0;
-  let hovered = -1;
-  let hoverLock = false;               // after a click the row slides under a still pointer: ignore hover until it moves
+  let shownIndex = -1;                 // item whose name and info are on the stage
+  let stageCur = null;                 // { el, splits, tl } on the stage now
+  const stageOut = new Set();          // copies still animating out
   let dirty = true;
   let gl = null;
   let ro = null;
@@ -221,42 +229,100 @@ export function createEdgeCarousel(container) {
   function makeSlot(el, index) {
     const img = el.querySelector('.ec_img') || el.querySelector('img');
     const slot = { el, img, index, tex: gl ? gl.textures[index] : null };
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !hoverLock) setHover(slots.indexOf(slot)); });
-    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !hoverLock) setHover(-1); });
     img.addEventListener('click', () => goToSlot(slots.indexOf(slot)));
     return slot;
   }
 
-  function setHover(i) {
-    hovered = i;
-    syncInfo();
+  // Only the centre item shows its name and info. They live on a "stage": a copy of the item pinned to the
+  // centre, so the text can roll in place while the row slides underneath.
+  function syncInfo(animate = true) {
+    const active = activeIndex();
+    slots.forEach((s) => s.el.classList.toggle('is-active', s.index === active));
+    if (active === shownIndex) return;
+    shownIndex = active;
+    showOnStage(active, animate && !reduce.matches);
   }
 
-  // One item shows its name and info at a time: the hovered one, otherwise the one at the centre.
-  function syncInfo() {
-    const active = activeIndex();
-    let shown = -1;
-    if (hovered >= 0) shown = hovered;
-    else {
-      // the centre slot is whichever copy of the active item sits nearest x = 0
-      let best = Infinity;
-      slots.forEach((s, i) => {
-        if (s.index !== active) return;
-        const x = Math.abs(wrap(i * step - target));
-        if (x < best) { best = x; shown = i; }
-      });
+  function buildStageCopy(index) {
+    const el = items[index].cloneNode(true);
+    el.removeAttribute('data-anm-ec-item');
+    el.removeAttribute('id');
+    el.classList.add('ec_stage');
+    el.setAttribute('aria-live', 'polite');
+    el.style.transform = 'translate3d(' + (w / 2 - disc / 2) + 'px,0,0)';
+    const img = el.querySelector('.ec_img');
+    if (img) { img.setAttribute('aria-hidden', 'true'); img.alt = ''; }
+    list.appendChild(el);
+    const name = el.querySelector('.ec_name');
+    const desc = el.querySelector('.ec_desc');
+    const btn = el.querySelector('.ec_btn');
+    const splits = [];
+    let nameLines = [], descLines = [];
+    if (name) {
+      const sp = SplitText.create(name, { type: 'lines', mask: 'lines' });
+      splits.push(sp);
+      nameLines = sp.lines;
     }
-    slots.forEach((s, i) => {
-      s.el.classList.toggle('is-shown', i === shown);
-      s.el.classList.toggle('is-active', s.index === active);
-    });
+    if (desc) {
+      const sp = SplitText.create(desc, { type: 'lines', mask: 'lines' });
+      splits.push(sp);
+      descLines = sp.lines;
+      // Keep the 3-line limit by hand (the CSS clamp can't wrap split lines): drop the rest, end on an ellipsis.
+      if (descLines.length > DESC_LINES) {
+        const boxes = sp.masks && sp.masks.length ? sp.masks : descLines;
+        boxes.slice(DESC_LINES).forEach((m) => m.remove());
+        const last = descLines[DESC_LINES - 1];
+        last.textContent = last.textContent.replace(/[\s,;:.]*\S*\s*$/, '') + '\u2026';
+        descLines = descLines.slice(0, DESC_LINES);
+      }
+    }
+    return { el, splits, nameLines, descLines, btn };
+  }
+
+  function dropStageCopy(copy) {
+    if (copy.tl) copy.tl.kill();
+    copy.splits.forEach((sp) => sp.revert());
+    copy.el.remove();
+    stageOut.delete(copy);
+  }
+
+  function showOnStage(index, animate) {
+    // Anything still leaving goes now, so fast clicking never stacks copies.
+    stageOut.forEach(dropStageCopy);
+    const old = stageCur;
+    const next = buildStageCopy(index);
+    stageCur = next;
+    if (!animate) {
+      if (old) dropStageCopy(old);
+      return;
+    }
+    if (old) {
+      if (old.tl) old.tl.kill();
+      stageOut.add(old);
+      old.el.style.pointerEvents = 'none';
+      old.tl = gsap.timeline({ onComplete: () => dropStageCopy(old) })
+        .to(old.nameLines, { yPercent: -100, duration: 0.45, ease: 'power2.in' }, 0)
+        .to(old.descLines, { yPercent: -100, duration: 0.35, ease: 'power2.in', stagger: 0.03 }, 0)
+        .to(old.btn, { autoAlpha: 0, y: -8, duration: 0.25, ease: 'power2.in' }, 0);
+    }
+    const d = old ? 0.3 : 0;
+    next.tl = gsap.timeline()
+      .from(next.nameLines, { yPercent: 100, duration: 0.7, ease: TEXT_EASE }, d)
+      .from(next.descLines, { yPercent: 100, duration: 0.6, ease: TEXT_EASE, stagger: 0.08 }, d + 0.15)
+      .from(next.btn, { autoAlpha: 0, y: 12, duration: 0.5, ease: TEXT_EASE }, d + 0.15 + 0.08 * Math.max(next.descLines.length - 1, 0) + 0.25);
+  }
+
+  function rebuildStage() {
+    stageOut.forEach(dropStageCopy);
+    if (stageCur) dropStageCopy(stageCur);
+    stageCur = null;
+    shownIndex = -1;
+    syncInfo(false);
   }
 
   // --- 5. Motion ---
   function slideTo(nextTarget) {
     target = nextTarget;
-    hovered = -1;
-    hoverLock = true;
     if (tween) tween.kill();
     syncInfo();
     if (reduce.matches) {
@@ -267,7 +333,7 @@ export function createEdgeCarousel(container) {
     tween = gsap.to(state, {
       offset: target,
       duration,
-      ease: 'power4.out',
+      ease: 'power1.out',
       onUpdate: () => { dirty = true; },
       onComplete: () => { tween = null; },
     });
@@ -469,14 +535,6 @@ export function createEdgeCarousel(container) {
     stepBy(e.key === 'ArrowRight' ? 1 : -1);
   }
 
-  function handlePointerMove(e) {
-    if (!hoverLock || e.pointerType !== 'mouse') return;
-    if (Math.abs(e.movementX) + Math.abs(e.movementY) < 2) return;
-    hoverLock = false;
-    const el = e.target.closest ? e.target.closest('[data-anm-ec-item]') : null;
-    setHover(el ? slots.findIndex((s) => s.el === el) : -1);
-  }
-
   function handlePrev() { stepBy(-1); }
   function handleNext() { stepBy(1); }
 
@@ -489,7 +547,7 @@ export function createEdgeCarousel(container) {
   function handleResize() {
     measure();
     sizeGL();
-    syncInfo();
+    rebuildStage();
     dirty = true;
   }
 
@@ -502,12 +560,11 @@ export function createEdgeCarousel(container) {
   else slots.forEach((s) => { s.tex = gl.textures[s.index]; });
   // Start with the first item in the middle, so a disc already sits inside each edge band.
   sizeGL();
-  syncInfo();
+  syncInfo(false);
   layout();
   if (gl) render();
 
   band.addEventListener('keydown', handleKey);
-  band.addEventListener('pointermove', handlePointerMove);
   if (prevBtn) prevBtn.addEventListener('click', handlePrev);
   if (nextBtn) nextBtn.addEventListener('click', handleNext);
   ro = new ResizeObserver(handleResize);
@@ -520,8 +577,9 @@ export function createEdgeCarousel(container) {
   function kill() {
     gsap.ticker.remove(tick);
     if (tween) tween.kill();
+    stageOut.forEach(dropStageCopy);
+    if (stageCur) dropStageCopy(stageCur);
     band.removeEventListener('keydown', handleKey);
-    band.removeEventListener('pointermove', handlePointerMove);
     if (prevBtn) prevBtn.removeEventListener('click', handlePrev);
     if (nextBtn) nextBtn.removeEventListener('click', handleNext);
     if (ro) ro.disconnect();
