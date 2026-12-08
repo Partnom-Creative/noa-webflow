@@ -37,6 +37,9 @@ export function initHeroShrink() {
   var logo = track.querySelector('[data-anm-hs-logo]');
   var text = track.querySelector('[data-anm-hs-text]');
   if (!hero || !media) return;
+  // In Webflow the text block sits below the hero so it can be seen and edited in the Designer.
+  // On the live page it moves into the sticky hero so it rides under the card.
+  if (text && text.parentNode !== hero) hero.appendChild(text);
 
   gsap.registerPlugin(ScrollTrigger);
   var ds = track.dataset;

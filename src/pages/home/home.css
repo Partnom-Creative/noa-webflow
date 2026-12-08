@@ -36,7 +36,8 @@
 /* Hero shrink (hero-shrink.js): the hero sticks while its track scrolls past. The card text and
    wordmark start hidden below / transparent so nothing flashes before the script runs. */
 .hs_track > .hero { position: sticky; top: 0; }
-.hs_text { transform: translate3d(0, 110vh, 0); opacity: 0; will-change: transform, opacity; }
+.hs_text { opacity: 0; }
+.hero > .hs_text { position: absolute; top: 0; left: 0; right: 0; z-index: 4; margin: 0; padding-top: 0; padding-bottom: 0; transform: translate3d(0, 110vh, 0); will-change: transform, opacity; }
 .hs_logo { opacity: 0; will-change: transform, opacity; }
 .hs_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
 .gp_page_img video { transform-origin: 50% 50%; will-change: transform; }
