@@ -27,7 +27,9 @@ sh(`git tag -a ${tag} -m "Release ${tag}"`);
 execSync('git push origin HEAD --follow-tags', { stdio: 'inherit' });
 
 const url = `https://cdn.jsdelivr.net/gh/${repo}@${tag}/dist/loader.js`;
-const sri = 'sha384-' + createHash('sha384').update(readFileSync('dist/loader.js')).digest('base64');
+// Hash the file exactly as committed in the tag (what jsDelivr serves), not the working copy.
+const tagged = execSync(`git show ${tag}:dist/loader.js`);
+const sri = 'sha384-' + createHash('sha384').update(tagged).digest('base64');
 writeFileSync('.last-release.json', JSON.stringify({ version: next, tag, url, integrity: sri }, null, 2) + '\n');
 
 console.log(`\nReleased ${tag}`);

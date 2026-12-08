@@ -1,11 +1,12 @@
-// Builds src/ into dist/.
-//   node build.mjs          one-off production build
-//   node build.mjs --dev    watch + serve dist/ on http://localhost:3333
+// Builds src/.
+//   node build.mjs          production build into dist/ (committed, served by jsDelivr)
+//   node build.mjs --dev    watch + serve .dev/ on http://localhost:3333 (never touches dist/)
 import * as esbuild from 'esbuild';
 import { readdirSync, existsSync, rmSync } from 'node:fs';
 
 const dev = process.argv.includes('--dev');
 const PORT = 3333;
+const OUT = dev ? '.dev' : 'dist';
 
 const pageNames = readdirSync('src/pages', { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(`src/pages/${d.name}/index.js`))
@@ -29,7 +30,7 @@ const common = {
 const modules = {
   ...common,
   entryPoints,
-  outdir: 'dist',
+  outdir: OUT,
   format: 'esm',
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',
@@ -41,7 +42,7 @@ function pagesManifest(metafile) {
   const out = {};
   for (const name of pageNames) out[name] = { css: false };
   for (const [file, info] of Object.entries(metafile.outputs)) {
-    const m = file.match(/^dist\/pages\/([^/]+)\.css$/);
+    const m = file.match(/^(?:dist|\.dev)\/pages\/([^/]+)\.css$/);
     if (m && info.bytes > 0 && out[m[1]]) out[m[1]].css = true;
   }
   return out;
@@ -50,7 +51,7 @@ function pagesManifest(metafile) {
 const loader = (manifest) => ({
   ...common,
   entryPoints: ['src/loader.js'],
-  outfile: 'dist/loader.js',
+  outfile: `${OUT}/loader.js`,
   format: 'iife',
   define: { __PAGES__: JSON.stringify(manifest) },
 });
@@ -59,7 +60,7 @@ const loader = (manifest) => ({
 const cleanDist = {
   name: 'clean-dist',
   setup(build) {
-    build.onStart(() => { if (!dev) rmSync('dist', { recursive: true, force: true }); });
+    build.onStart(() => rmSync(OUT, { recursive: true, force: true }));
   },
 };
 
@@ -76,10 +77,10 @@ if (dev) {
       });
     },
   };
-  const ctx = await esbuild.context({ ...modules, plugins: [rebuildLoader] });
+  const ctx = await esbuild.context({ ...modules, plugins: [cleanDist, rebuildLoader] });
   await ctx.watch();
-  await ctx.serve({ servedir: 'dist', port: PORT, cors: { origin: '*' } });
-  console.log(`\nServing dist/ on http://localhost:${PORT}`);
+  await ctx.serve({ servedir: OUT, port: PORT, cors: { origin: '*' } });
+  console.log(`\nServing .dev/ on http://localhost:${PORT}`);
   console.log(`On the Webflow site, run in the console:  localStorage.noaDev = 'http://localhost:${PORT}'  then reload.\n`);
 } else {
   const result = await esbuild.build({ ...modules, plugins: [cleanDist] });
