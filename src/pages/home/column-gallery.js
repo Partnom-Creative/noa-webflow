@@ -88,6 +88,9 @@ export function createColumnGallery(container) {
   const lineAlpha = toNumber(ds.anmLineAlpha, 0.3);
   const trigger = ds.anmTrigger === 'hover' ? 'hover' : 'click';
   const pillText = ds.anmPill || 'Explore';
+  // Sticky hold: the section stays put for this much extra scroll (in screen heights) before moving on.
+  // data-anm-hold="0" turns it off.
+  const hold = Math.max(0, toNumber(ds.anmHold, 0.6));
 
   // --- 4. State ---
   const id = ++uid;
@@ -700,6 +703,15 @@ export function createColumnGallery(container) {
   buildColumns();
   buildLayers();
 
+  let pin = null;
+  if (hold > 0 && container.parentNode) {
+    pin = document.createElement('div');
+    pin.className = 'cg_pin';
+    pin.style.setProperty('--cg-hold', String(hold));
+    container.parentNode.insertBefore(pin, container);
+    pin.appendChild(container);
+  }
+
   const colHandlers = cols.map(function (btn, i) {
     const onClick = function (e) { onColClick(i, e); };
     const onFocus = function () { onColFocus(i); };
@@ -744,6 +756,7 @@ export function createColumnGallery(container) {
     });
     if (tl) tl.kill();
     cursor.remove();
+    if (pin) { pin.parentNode.insertBefore(container, pin); pin.remove(); }
     colsWrap.innerHTML = '';
     layersWrap.innerHTML = '';
     container.style.removeProperty('--cg-cols');

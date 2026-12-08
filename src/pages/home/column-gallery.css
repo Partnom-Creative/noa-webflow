@@ -16,6 +16,15 @@
   color: var(--cg-ink);
   isolation: isolate;
 }
+/* Sticky hold: the wrapper adds a little extra scroll while the section stays pinned to the top */
+.cg_pin { position: relative; }
+.cg_pin > .cg_wrap { position: sticky; top: 0; }
+.cg_pin::after {
+  content: "";
+  display: block;
+  height: calc(var(--cg-hold, 0.6) * 100vh);
+  height: calc(var(--cg-hold, 0.6) * 100svh);
+}
 .cg_chapters,
 .cg_col_data { display: none !important; }
 

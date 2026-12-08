@@ -1,7 +1,8 @@
 // Home page only.
 // Hero shrink: the reverse of Annnimate's Word Split Expand. The hero starts full-bleed and, as you
-// scroll, the video closes into a rounded card in the middle of the screen. Once the card has settled,
-// the headline and paragraph fade up under it, the wordmark fades in on the card, and the hero title and
+// scroll, the video closes into a rounded card in the middle of the screen. Near the end of the shrink
+// the headline (letter by letter) and paragraph (line by line) animate in under it on their own
+// timeline; scrolling back plays them out. The wordmark fades in on the card, and the hero title and
 // meta fade out. Scrolling back plays it in reverse.
 //
 // The video is never resized: a clip-path window closes over it while the video itself scales down
@@ -21,6 +22,7 @@
 //   data-card-radius    corner radius as a share of the card size (0-0.5, default 0.24)
 import { gsap } from '../../lib/gsap-global.js';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 
 function num(v, f) { var n = parseFloat(v); return isNaN(n) ? f : n; }
 function clamp(a, b, v) { return Math.min(b, Math.max(a, v)); }
@@ -99,26 +101,58 @@ export function initHeroShrink() {
     }
 
     if (text) {
-      // Sits under the card's bottom edge. It stays hidden while the card moves and only fades in
-      // (on a timer, not the scroll) once the card has settled in the middle of the screen.
-      if (p >= TEXT_SHOW_AT && !textShown) showText(true);
-      else if (p < TEXT_HIDE_AT && textShown) showText(false);
-      var rise = (1 - textIn.v) * TEXT_RISE;
-      text.style.transform = 'translate3d(0,' + (cy + h / 2 + gap + rise).toFixed(2) + 'px,0)';
-      text.style.opacity = textIn.v.toFixed(3);
+      // Sits under the card's bottom edge. The scroll only decides WHEN the text plays: near the end
+      // of the shrink it animates in on its own timeline, and scrolling back up plays it out again.
+      text.style.transform = 'translate3d(0,' + (cy + h / 2 + gap).toFixed(2) + 'px,0)';
+      if (p >= TEXT_SHOW_AT && !textShown) playText(true);
+      else if (p < TEXT_HIDE_AT && textShown) playText(false);
     }
   }
 
-  // The text reveal. Hysteresis (show at 0.97, hide below 0.9) stops it flickering around one point.
-  var TEXT_SHOW_AT = 0.97, TEXT_HIDE_AT = 0.9, TEXT_RISE = 18;
-  var textIn = { v: 0 };
+  // ---- Text reveal: title in letter by letter, then the paragraph line by line ----
+  // Hysteresis (in at 0.8, out below 0.7) stops it flickering when you hover around the trigger.
+  var TEXT_SHOW_AT = 0.8, TEXT_HIDE_AT = 0.7;
   var textShown = false;
-  function showText(on) {
+  var textTl = null;
+  var titleEl = text && text.querySelector('[data-anm-hs-title], h1, h2, h3');
+  var bodyEl = text && text.querySelector('[data-anm-hs-body], p');
+  var titleChars = [], bodyLines = [];
+
+  // Snap the split pieces to the current state (used after every (re)split, e.g. on resize).
+  function setTextState() {
+    if (textTl) textTl.kill();
+    textTl = null;
+    gsap.set(titleChars.concat(bodyLines), { yPercent: textShown ? 0 : 110 });
+  }
+
+  function playText(on) {
     textShown = on;
-    gsap.killTweensOf(textIn);
-    gsap.to(textIn, on
-      ? { v: 1, duration: 0.7, ease: 'power2.out', onUpdate: render }
-      : { v: 0, duration: 0.25, ease: 'power1.in', onUpdate: render });
+    if (textTl) textTl.kill();
+    textTl = gsap.timeline();
+    if (on) {
+      textTl
+        .to(titleChars, { yPercent: 0, duration: 0.9, ease: 'expo.out', stagger: 0.022 })
+        .to(bodyLines, { yPercent: 0, duration: 0.9, ease: 'expo.out', stagger: 0.09 }, 0.3);
+    } else {
+      textTl
+        .to(bodyLines, { yPercent: 110, duration: 0.35, ease: 'power2.in', stagger: { each: 0.04, from: 'end' } })
+        .to(titleChars, { yPercent: 110, duration: 0.35, ease: 'power2.in', stagger: { each: 0.008, from: 'end' } }, 0.05);
+    }
+  }
+
+  if (text) {
+    gsap.registerPlugin(SplitText);
+    // autoSplit re-splits when fonts load or the width changes, so the lines always match the layout.
+    if (titleEl) SplitText.create(titleEl, {
+      type: 'lines,words,chars', mask: 'lines', autoSplit: true,
+      onSplit: function (self) { titleChars = self.chars; setTextState(); },
+    });
+    if (bodyEl) SplitText.create(bodyEl, {
+      type: 'lines', mask: 'lines', autoSplit: true,
+      onSplit: function (self) { bodyLines = self.lines; setTextState(); },
+    });
+    // The block itself stays visible; the masks hide the pieces until they slide up.
+    text.style.opacity = '1';
   }
 
   measure();

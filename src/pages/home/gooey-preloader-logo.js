@@ -1,12 +1,14 @@
 // Home page only. TEST VARIATION of the Gooey Preloader (the original is gooey-preloader.js, unchanged).
 // Turned on with ?loader=logo in the URL, or data-loader-variant="logo" on the hero.
 // Instead of gathering into one disc, the blobs swirl in and land on the seven round lobes of the noa
-// mark (one centre, six around it), and the goo joins them into a liquid version of the logo. The real
+// mark (one centre, six around it), then thin necks pour along the logo's chain between the lobes that
+// are joined in the real mark (Level 2), so the goo forms a liquid version of the logo. The real
 // logo SVG then fades in on top in the same colour so the final mark is crisp, holds for a beat, and the
 // circle opens out of the centre lobe while the logo fades.
 // Same markup and attributes as the original. Extra hero attributes for this variation:
 // data-logo-goo = goo strength once the blobs sit on the lobes, as a share of a lobe's radius (default 0.45),
-// data-logo-hold = seconds the finished logo holds before the circle opens (default 0.35).
+// data-logo-hold = seconds the finished logo holds before the circle opens (default 0.35),
+// data-logo-neck = width of the necks that join the lobes, in the logo's own units (default 1.4; the lobes are 6.13 wide).
 // Events: `anm:preloader-start`, `anm:preloader-reveal`, `anm:preloader-done`, as in the original.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
@@ -21,6 +23,13 @@ var LOBES = [
   [16.4664, 3.0673],  // top right
 ];
 var CENTRE = [12, 10.8038];
+// Level 2: the mark is one chain, top right > right > bottom right > centre > top left > left > bottom left.
+// Only these neighbours are joined (by a thin waist); every other pair has a gap. A neck is a round-capped
+// line drawn from each of its two lobes towards the middle, so the goo melts it into the lobes.
+var NECKS = [
+  [LOBES[5], LOBES[0]], [LOBES[0], LOBES[1]], [LOBES[1], CENTRE],
+  [CENTRE, LOBES[4]], [LOBES[4], LOBES[3]], [LOBES[3], LOBES[2]],
+];
 
 export function initGooeyPreloaderLogo() {
 
@@ -39,7 +48,9 @@ export function initGooeyPreloaderLogo() {
   var SWIRL = 1.1, STEPS = 4, STEP_AT = [0.12, 0.4, 0.68, 0.96], STEP_DUR = 0.55, FINISH_AT = 0.985;
   var FLOW_EASE = 6, STEP_HOLD = 0.1, LOWER = 0.45, MARK_SHARE = 0.48;
   // As fractions of the blob progress: blobs land on the lobes by LAND, the crisp logo fades in LOGO_FROM..1.
-  var LAND = 0.82, LOGO_FROM = 0.86, LOGO_READY = 0.95;
+  var LAND = 0.82, LOGO_FROM = 0.9, LOGO_READY = 0.95;
+  // Necks pour in along the chain between NECK_FROM and NECK_TO (each one NECK_STAGGER after the last).
+  var NECK_FROM = 0.66, NECK_TO = 0.86, NECK_STAGGER = 0.025;
   var PHOTO_IN = 0.4, PAGE_ZOOM = 1.3, LINE_PARK = 115, MAX_WAIT = 8;
 
   function num(v, f) { var n = parseFloat(v); return isNaN(n) ? f : n; }
@@ -53,6 +64,7 @@ export function initGooeyPreloaderLogo() {
   var revealDuration = clamp(0.5, 2, num(ds.revealDuration, 1.1));
   var logoGoo = clamp(0.15, 1.2, num(ds.logoGoo, 0.45));
   var logoHold = clamp(0, 1.5, num(ds.logoHold, 0.35));
+  var neckWidth = clamp(0.4, 4, num(ds.logoNeck, 1.4));
   var SEEN_KEY = 'noa:preloader-seen';
   var repeatFull = ds.repeat === 'full';
   var repeatDuration = clamp(0.3, 1.5, num(ds.repeatDuration, 0.6));
@@ -69,7 +81,7 @@ export function initGooeyPreloaderLogo() {
   var markShapes = markSvg ? [].slice.call(markSvg.querySelectorAll('path, circle, ellipse, rect, polygon, polyline, line')) : [];
 
   var prog = { v: 0 }, flow = { v: 0, t: 0 }, goo = { blobs: 0 }, clip = { r: 0 };
-  var w = 1, h = 1, disc = 120, unit = 1, lobeR = 10, blobs = [], mass = null;
+  var w = 1, h = 1, disc = 120, unit = 1, lobeR = 10, blobs = [], mass = null, necks = [];
   var target = 0, startedAt = 0, landedAt = 0;
   var running = false, follow = null, exitTl = null, resizeTimer = null;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -119,6 +131,14 @@ export function initGooeyPreloaderLogo() {
       return { el: make('circle', { cx: t[0], cy: t[1], r: 0 }, blobGroup), lobe: p,
         angle: angle + JITTER[i], spin: i % 2 ? -1 : 1, size: SIZE[i], dist: DIST[i] };
     });
+    // Two half-necks per join, each growing out of its own lobe until they meet in the middle.
+    var ink = getComputedStyle(blobGroup).fill || '#3F4A3C';
+    necks = [];
+    NECKS.forEach(function (pair, k) {
+      [[pair[0], pair[1]], [pair[1], pair[0]]].forEach(function (ends) {
+        necks.push({ k: k, from: ends[0], to: ends[1], el: make('line', { 'stroke-linecap': 'round', stroke: ink, fill: 'none', 'stroke-width': 0 }, blobGroup) });
+      });
+    });
   }
   function paint() {
     var v = flow.v, land = reduced ? 1 : smoothstep(0, LAND, v), radius = disc / 2;
@@ -139,6 +159,13 @@ export function initGooeyPreloaderLogo() {
     // blob's radius, easing to a lobe-sized goo that only bridges the gaps between neighbouring lobes.
     goo.blobs = reduced ? 0 : smoothstep(0.15, 0.5, v) * Math.min(gooStrength, smallest * lerp(0.7, logoGoo, land));
     applyBlur();
+    necks.forEach(function (n) {
+      var at = NECK_FROM + n.k * NECK_STAGGER, grow = reduced ? 1 : smoothstep(at, at + (NECK_TO - NECK_FROM) - (NECKS.length - 1) * NECK_STAGGER, v);
+      var a = lobeAt(n.from), b = lobeAt(n.to), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      n.el.setAttribute('x1', a[0].toFixed(2)); n.el.setAttribute('y1', a[1].toFixed(2));
+      n.el.setAttribute('x2', lerp(a[0], mid[0], grow).toFixed(2)); n.el.setAttribute('y2', lerp(a[1], mid[1], grow).toFixed(2));
+      n.el.setAttribute('stroke-width', (grow > 0 ? neckWidth * unit * (0.6 + 0.4 * grow) : 0).toFixed(2));
+    });
     if (mark && !reduced) gsap.set(mark, { autoAlpha: smoothstep(LOGO_FROM, 1, v) });
     loader.setAttribute('aria-valuenow', String(Math.round(prog.v * 100)));
   }
