@@ -43,8 +43,8 @@ const MASK_PARK = 120;
 const WORD_PARK = 110;      // words sit just below their line, masked
 const STEP_DUR = 1.1;       // next/previous: how long the new photo takes to fill the page
 const WORD_STAGGER = 0.025;
-const ARROW_SVG = '<svg class="cg_close_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
-  '<path d="M13 8H3M7 4L3 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLOSE_SVG = '<svg class="cg_close_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+  '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const PILL_ARROW_SVG = '<svg class="cg_pill_icon" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
   '<path d="M2 6h8M6.5 2.5L10 6 6.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEVRON_SVG = '<svg class="cg_nav_icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
@@ -248,7 +248,7 @@ export function createColumnGallery(container) {
     const close = makeEl('button', 'cg_close', panel);
     close.type = 'button';
     close.setAttribute('aria-label', 'Back to all chapters');
-    close.innerHTML = ARROW_SVG;
+    close.innerHTML = CLOSE_SVG;
     return { panel: panel, words: words, thumb: thumb, nav: nav, prev: prev, next: next, close: close, shown: false };
   }
 
@@ -308,6 +308,7 @@ export function createColumnGallery(container) {
   // Which column is hovered (resting state only): CSS rolls its label and shows its pill.
   function syncHover() {
     const i = expanded < 0 ? hoverCol : -1;
+    if (i >= 0 && cursorText) cursorText.textContent = chapters[i].pill || pillText;
     if (i >= 0) container.setAttribute('data-cg-hover', String(i + 1));
     else container.removeAttribute('data-cg-hover');
   }
@@ -582,15 +583,38 @@ export function createColumnGallery(container) {
     lastPointer = e.pointerType || 'mouse';
   }
 
+  // Frosted "Explore" pill that follows the mouse over the columns.
+  const cursor = makeEl('div', 'cg_cursor', container);
+  cursor.setAttribute('aria-hidden', 'true');
+  const cursorText = makeEl('span', 'cg_pill_text', cursor);
+  cursor.insertAdjacentHTML('beforeend', PILL_ARROW_SVG);
+  const cursorX = gsap.quickTo(cursor, 'x', { duration: 0.45, ease: 'power3.out' });
+  const cursorY = gsap.quickTo(cursor, 'y', { duration: 0.45, ease: 'power3.out' });
+  let cursorPlaced = false;
+
+  function moveCursor(e) {
+    const r = container.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    if (!cursorPlaced) {
+      gsap.set(cursor, { x: x, y: y });
+      cursorPlaced = true;
+    }
+    cursorX(x);
+    cursorY(y);
+  }
+
   function onPointerMove(e) {
     if (e.pointerType === 'touch') return;
     lastPointer = e.pointerType || 'mouse';
     pointerInside = true;
+    moveCursor(e);
     const i = colFromX(e.clientX);
     if (i !== hoverCol) changeHover(i, e.clientX);
   }
 
   function onPointerLeave(e) {
+    cursorPlaced = false;
     if (e.pointerType === 'touch') return;
     pointerInside = false;
     leave(e.clientX);
@@ -681,6 +705,7 @@ export function createColumnGallery(container) {
       L.next.removeEventListener('click', L.onNext);
     });
     if (tl) tl.kill();
+    cursor.remove();
     colsWrap.innerHTML = '';
     layersWrap.innerHTML = '';
     container.style.removeProperty('--cg-cols');
