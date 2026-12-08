@@ -26,11 +26,14 @@ sh(`git commit -m "Release ${tag}"`);
 sh(`git tag -a ${tag} -m "Release ${tag}"`);
 execSync('git push origin HEAD --follow-tags', { stdio: 'inherit' });
 
-const url = `https://cdn.jsdelivr.net/gh/${repo}@${tag}/dist/loader.js`;
+// Commit hash, not the tag: jsDelivr can take a while to notice new tags, a commit URL works at once
+// and can never change.
+const sha = sh(`git rev-list -n 1 ${tag}`);
+const url = `https://cdn.jsdelivr.net/gh/${repo}@${sha}/dist/loader.js`;
 // Hash the file exactly as committed in the tag (what jsDelivr serves), not the working copy.
 const tagged = execSync(`git show ${tag}:dist/loader.js`);
 const sri = 'sha384-' + createHash('sha384').update(tagged).digest('base64');
-writeFileSync('.last-release.json', JSON.stringify({ version: next, tag, url, integrity: sri }, null, 2) + '\n');
+writeFileSync('.last-release.json', JSON.stringify({ version: next, tag, sha, url, integrity: sri }, null, 2) + '\n');
 
 console.log(`\nReleased ${tag}`);
 console.log(`Loader URL: ${url}`);

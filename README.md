@@ -45,4 +45,4 @@ Works in Chrome. Safari blocks loading `http://localhost` from an `https` page.
 2. Point the Webflow site's registered script at the new version (Claude does this through the Webflow API).
 3. Publish the Webflow site.
 
-Each release is a git tag (`v1.0.4`), so a bad release is undone by pointing Webflow back at the previous tag.
+Each release is a git tag (`v1.0.4`). Webflow loads it by its commit hash (works on jsDelivr instantly and never changes), so a bad release is undone by pointing Webflow back at the previous version.
