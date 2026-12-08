@@ -40,3 +40,4 @@
 .hs_logo { opacity: 0; will-change: transform, opacity; }
 .hs_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
 .gp_page_img video { transform-origin: 50% 50%; will-change: transform; }
+.gp-loading .hs_text, .gp-loading .hs_logo { visibility: hidden; }
