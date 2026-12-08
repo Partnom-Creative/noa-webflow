@@ -1,0 +1,34 @@
+/* Founder Video. The resting look (title, founder list, video box, quote) is set by Webflow classes so the
+   Designer shows it; this file only adds what the script needs: the cover-fitted video/still layers and the
+   caption switching. */
+[data-fv-media] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* Cover-fit a 16:9 (or whatever --fv-ar says) iframe/image into the box, like object-fit: cover. */
+.fv_frame,
+.fv_poster {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, calc(100cqh * var(--fv-ar, 1.7778)));
+  height: max(100cqh, calc(100cqw / var(--fv-ar, 1.7778)));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.fv_poster { object-fit: cover; z-index: 1; transition: opacity 0.6s ease; }
+.fv_frame { z-index: 0; }
+.fv_frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.fv_is-playing .fv_poster { opacity: 0; }
+
+/* Only the selected founder's quote shows. */
+.fv_ready [data-fv-item]:not(.is-active) { opacity: 0; visibility: hidden; pointer-events: none; }
+.fv_ready [data-fv-item].is-active { opacity: 1; visibility: visible; }
+
+[data-fv-tab] { cursor: pointer; }
+[data-fv-tab]:focus-visible,
+[data-fv-play]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[data-fv-play] { cursor: pointer; }

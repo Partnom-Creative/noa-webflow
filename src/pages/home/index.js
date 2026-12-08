@@ -9,6 +9,9 @@ import './column-gallery.css';
 import { initColumnGalleries } from './column-gallery.js';
 import './edge-carousel.css';
 import { initEdgeCarousels } from './edge-carousel.js';
+import './founder-video.css';
+import './vimeo-lightbox.css';
+import { initFounderVideos } from './founder-video.js';
 
 ready(() => {
   initHeroIntro(); // before the preloader, so it is listening when the reveal starts
@@ -17,4 +20,5 @@ ready(() => {
   initHeroShrink();
   initColumnGalleries();
   initEdgeCarousels();
+  initFounderVideos();
 });
