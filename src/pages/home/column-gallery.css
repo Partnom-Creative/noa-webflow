@@ -17,7 +17,8 @@
   color: var(--cg-ink);
   isolation: isolate;
 }
-.cg_chapters { display: none !important; }
+.cg_chapters,
+.cg_col_data { display: none !important; }
 
 /* Base content: headline + clickable columns */
 .cg_content {
@@ -62,6 +63,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* The Designer draws hairlines as borders; once the script runs, .cg_col_line takes over */
+.cg_cols .cg_col { border-left: 0; }
 .cg_col:focus { outline: none; }
 .cg_col:focus-visible { outline: 1px solid currentColor; outline-offset: -6px; }
 .cg_col_line {

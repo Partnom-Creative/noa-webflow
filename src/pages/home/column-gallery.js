@@ -2,18 +2,23 @@
 // Hover a column and a slice of its photo rises from the bottom edge; click and the other columns open
 // outward until the slices join into one full-bleed picture, with title, copy and a round detail image on top.
 //
-// Markup lives in the Designer (section under the hero):
+// Markup lives in the Designer (section under the hero), so the resting state shows on the canvas:
 //   [data-anm-column-gallery]               root. Config attributes (all optional):
-//       data-anm-columns="4"                  how many chapters show as columns (3-5)
+//       data-anm-columns="4"                  cap on how many columns are used (3-5); default: all of them
 //       data-anm-duration="0.6"               how long a slice takes to rise (0.3-0.9)
 //       data-anm-stagger="0.08"               delay between columns as the photo spreads (0-0.16)
 //       data-anm-line-alpha="0.3"             how strongly the hairlines show over the photo (0-0.6)
 //       data-anm-trigger="click"              "click" or "hover" spreads the photo across every column
-//     [data-anm-cg-chapters]                hidden list of chapters, each one:
-//       [data-anm-cg-chapter] data-title, data-lead, data-desc, data-image, data-position, data-thumb
-//     [data-anm-cg-content]                 headline + [data-anm-cg-cols] (columns are built here)
+//     [data-anm-cg-content]                 headline + [data-anm-cg-cols]
+//       [data-anm-cg-col] (one per chapter)   data-position = crop of the photo, e.g. "50% 55%"
+//         .cg_label_text                      the column's title (edit on the canvas)
+//         .cg_col_data (hidden)               .cg_col_img (big photo), .cg_col_thumb (round photo),
+//                                             .cg_col_lead, .cg_col_desc (the copy shown when opened)
+//         Photos: set them on the hidden images. Until an image has an asset, the column's
+//         data-image / data-thumb attributes are used instead.
 //     [data-anm-cg-layers]                  photo layers are built here
-// Edit chapters in the Designer: select a chapter div > Settings > Custom attributes.
+// The script rebuilds the columns as buttons from that markup when the page loads.
+// Older markup with a hidden [data-anm-cg-chapters] list of [data-anm-cg-chapter] divs still works.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 
 const RISE_EASE = 'annnimateInOut';
@@ -54,16 +59,18 @@ export function initColumnGalleries() {
 
 export function createColumnGallery(container) {
   // --- 1. Selectors ---
-  const chaptersData = container.querySelector('[data-anm-cg-chapters]');
   const content = container.querySelector('[data-anm-cg-content]');
   const colsWrap = container.querySelector('[data-anm-cg-cols]');
   const layersWrap = container.querySelector('[data-anm-cg-layers]');
-  const chapterEls = chaptersData ? Array.from(chaptersData.querySelectorAll('[data-anm-cg-chapter]')) : [];
+  const chaptersData = container.querySelector('[data-anm-cg-chapters]');
+  const sourceEls = colsWrap ? Array.from(colsWrap.querySelectorAll('[data-anm-cg-col]')) : [];
+  const chapterEls = sourceEls.length ? sourceEls
+    : (chaptersData ? Array.from(chaptersData.querySelectorAll('[data-anm-cg-chapter]')) : []);
   if (!content || !colsWrap || !layersWrap || !chapterEls.length) return null;
 
   // --- 2. Config ---
   const ds = container.dataset;
-  const columns = Math.min(5, Math.max(3, Math.trunc(toNumber(ds.anmColumns, 4)) || 4));
+  const columns = Math.min(5, Math.max(3, Math.trunc(toNumber(ds.anmColumns, chapterEls.length)) || 4));
   const duration = toNumber(ds.anmDuration, 0.6);
   const stagger = toNumber(ds.anmStagger, 0.08);
   const lineAlpha = toNumber(ds.anmLineAlpha, 0.3);
@@ -76,16 +83,7 @@ export function createColumnGallery(container) {
   const closeDur = duration * CLOSE_SCALE;
   const closeStagger = stagger * CLOSE_STAGGER_SCALE;
   const n = Math.min(columns, chapterEls.length);
-  const chapters = chapterEls.slice(0, n).map(function (el) {
-    return {
-      title: el.dataset.title || '',
-      lead: el.dataset.lead || '',
-      desc: el.dataset.desc || '',
-      image: el.dataset.image || '',
-      position: el.dataset.position || '',
-      thumb: el.dataset.thumb || '',
-    };
-  });
+  const chapters = chapterEls.slice(0, n).map(readChapter);
   let cols = [];
   let layers = [];
   let hoverCol = -1;
@@ -99,6 +97,33 @@ export function createColumnGallery(container) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- 5. Helpers ---
+  function text(el, sel) {
+    const t = el.querySelector(sel);
+    return t ? t.textContent.trim() : '';
+  }
+
+  // An image placed in the Designer counts only once it has a real asset (not Webflow's placeholder).
+  function imgSrc(el, sel) {
+    const img = el.querySelector(sel);
+    const src = img ? img.getAttribute('src') || '' : '';
+    return src && !/placeholder/i.test(src) ? src : '';
+  }
+
+  function readChapter(el) {
+    const ds = el.dataset;
+    if (!el.hasAttribute('data-anm-cg-col')) {
+      return { title: ds.title || '', lead: ds.lead || '', desc: ds.desc || '', image: ds.image || '', position: ds.position || '', thumb: ds.thumb || '' };
+    }
+    return {
+      title: text(el, '.cg_label_text'),
+      lead: text(el, '.cg_col_lead'),
+      desc: text(el, '.cg_col_desc'),
+      image: imgSrc(el, '.cg_col_img') || ds.image || '',
+      position: ds.position || '',
+      thumb: imgSrc(el, '.cg_col_thumb') || ds.thumb || '',
+    };
+  }
+
   function cornerVar(i, side) {
     return '--cg-' + i + side;
   }
