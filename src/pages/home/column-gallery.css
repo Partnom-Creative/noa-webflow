@@ -48,7 +48,15 @@
   inset: 0;
   display: grid;
   grid-template-columns: repeat(var(--cg-cols), minmax(0, 1fr));
+  border-top: 1px solid var(--cg-line);
+  border-bottom: 1px solid var(--cg-line);
 }
+/* Over the photo the strokes go light, then fade out when a chapter opens (like the hairlines) */
+.cg_twin .cg_cols {
+  border-color: rgba(249, 249, 243, 0.3);
+  transition: border-color 0.6s ease;
+}
+.cg_wrap.is-expanded .cg_twin .cg_cols { border-color: transparent; }
 .cg_col {
   position: relative;
   display: block;
