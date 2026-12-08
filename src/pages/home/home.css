@@ -23,7 +23,7 @@
 .gp_blobs { fill: #3F4A3C; }
 .gp_mark { width: var(--gp-mark, 80px); height: var(--gp-mark, 80px); opacity: 0; visibility: hidden; }
 .gp_mark > .w-embed, .gp_mark svg { width: 100%; height: 100%; display: block; }
-.gp_count { will-change: transform; }
+.gp_count { will-change: transform; visibility: hidden; }
 .gp_digit { display: block; height: 1em; overflow: hidden; }
 .gp_strip { display: block; will-change: transform; }
 .gp_cell { display: block; height: 1em; line-height: 1em; text-align: center; }
