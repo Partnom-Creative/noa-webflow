@@ -1,0 +1,87 @@
+// Builds src/ into dist/.
+//   node build.mjs          one-off production build
+//   node build.mjs --dev    watch + serve dist/ on http://localhost:3333
+import * as esbuild from 'esbuild';
+import { readdirSync, existsSync, rmSync } from 'node:fs';
+
+const dev = process.argv.includes('--dev');
+const PORT = 3333;
+
+const pageNames = readdirSync('src/pages', { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(`src/pages/${d.name}/index.js`))
+  .map((d) => d.name);
+
+const entryPoints = [
+  { in: 'src/global/index.js', out: 'global' },
+  ...pageNames.map((name) => ({ in: `src/pages/${name}/index.js`, out: `pages/${name}` })),
+];
+
+const common = {
+  bundle: true,
+  minify: !dev,
+  sourcemap: dev ? 'inline' : false,
+  target: ['es2020'],
+  logLevel: 'info',
+  legalComments: 'none',
+};
+
+// Global + page bundles: ES modules, shared code (gsap, helpers) split into chunks/.
+const modules = {
+  ...common,
+  entryPoints,
+  outdir: 'dist',
+  format: 'esm',
+  splitting: true,
+  chunkNames: 'chunks/[name]-[hash]',
+  metafile: true,
+};
+
+// Tells the loader which pages exist and which ones have their own CSS.
+function pagesManifest(metafile) {
+  const out = {};
+  for (const name of pageNames) out[name] = { css: false };
+  for (const [file, info] of Object.entries(metafile.outputs)) {
+    const m = file.match(/^dist\/pages\/([^/]+)\.css$/);
+    if (m && info.bytes > 0 && out[m[1]]) out[m[1]].css = true;
+  }
+  return out;
+}
+
+const loader = (manifest) => ({
+  ...common,
+  entryPoints: ['src/loader.js'],
+  outfile: 'dist/loader.js',
+  format: 'iife',
+  define: { __PAGES__: JSON.stringify(manifest) },
+});
+
+// Start every production build from an empty dist/ so removed pages do not linger.
+const cleanDist = {
+  name: 'clean-dist',
+  setup(build) {
+    build.onStart(() => { if (!dev) rmSync('dist', { recursive: true, force: true }); });
+  },
+};
+
+if (dev) {
+  let loaderCtx = null;
+  const rebuildLoader = {
+    name: 'rebuild-loader',
+    setup(build) {
+      build.onEnd(async (result) => {
+        if (!result.metafile) return;
+        if (loaderCtx) await loaderCtx.dispose();
+        loaderCtx = await esbuild.context(loader(pagesManifest(result.metafile)));
+        await loaderCtx.rebuild();
+      });
+    },
+  };
+  const ctx = await esbuild.context({ ...modules, plugins: [rebuildLoader] });
+  await ctx.watch();
+  await ctx.serve({ servedir: 'dist', port: PORT, cors: { origin: '*' } });
+  console.log(`\nServing dist/ on http://localhost:${PORT}`);
+  console.log(`On the Webflow site, run in the console:  localStorage.noaDev = 'http://localhost:${PORT}'  then reload.\n`);
+} else {
+  const result = await esbuild.build({ ...modules, plugins: [cleanDist] });
+  await esbuild.build(loader(pagesManifest(result.metafile)));
+}

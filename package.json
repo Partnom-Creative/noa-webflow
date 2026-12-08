@@ -1,0 +1,18 @@
+{
+  "name": "noa-webflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Custom JS and CSS for the noa Webflow site, served from GitHub via jsDelivr",
+  "type": "module",
+  "scripts": {
+    "dev": "node build.mjs --dev",
+    "build": "node build.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

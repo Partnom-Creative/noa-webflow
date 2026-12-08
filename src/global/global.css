@@ -1,0 +1,3 @@
+/* Site-wide CSS, loaded on every page from the <head>.
+   Use it for things Webflow's Designer can't do well: :has(), custom properties,
+   keyframes, third-party widget overrides, etc. */
