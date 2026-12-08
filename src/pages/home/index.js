@@ -2,6 +2,7 @@
 import './home.css';
 import { ready } from '../../lib/dom.js';
 import { initGooeyPreloader } from './gooey-preloader.js';
+import { initGooeyPreloaderLogo, wantsLogoVariant } from './gooey-preloader-logo.js';
 import { initHeroIntro } from './hero-intro.js';
 import { initHeroShrink } from './hero-shrink.js';
 import './column-gallery.css';
@@ -11,7 +12,8 @@ import { initEdgeCarousels } from './edge-carousel.js';
 
 ready(() => {
   initHeroIntro(); // before the preloader, so it is listening when the reveal starts
-  initGooeyPreloader();
+  // ?loader=logo runs the blob-logo test variation instead of the original preloader.
+  if (wantsLogoVariant()) initGooeyPreloaderLogo(); else initGooeyPreloader();
   initHeroShrink();
   initColumnGalleries();
   initEdgeCarousels();
