@@ -171,11 +171,14 @@ The bundle (`src/pages/home/*`) finds sections by **data attributes** (`data-anm
 
 **Rename a class in Webflow only together with a bundle release that uses the new name.**
 
+Webflow gotcha: a base class and a combo class can share a name (e.g. `nav_ticker_label` and `u-text-style-label-small.nav_ticker_label`). They are separate styles: renaming one does not rename the other, and both rules apply to the element. Rename both, combo first.
+
 ---
 
 ## 8. Still to do
 
 1. Add NHG Display 400 to the Adobe kit and Geist Mono 500 in Webflow.
 2. Swap the hard-coded hex values in section 6 for colour variables.
-3. Delete leftovers once confirmed unused: `sphere-*` (19 classes), `p-body`, `Body`, unused `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`.
+3. Delete leftovers once confirmed unused: `sphere-*` (19 classes), `p-body`, `Body`, unused `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`, and the old base classes `h2_title` and `hs_body` (no longer on any element; their one live value, 14px statement text on mobile, moved to `hero_statement_text`).
+5. Remove the old class names kept in `home.css` (`nav-wrapper`, `nav-ticker-track`, `hs_*`, `.hero`) and the `.hero` fallback in `hero-shrink.js` in the next release.
 4. Decide what `u-text-style-small` should be (see section 3).
