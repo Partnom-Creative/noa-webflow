@@ -1,21 +1,21 @@
 // Edge Carousel: vanilla WebGL port of the Annnimate "Edge Carousel", driven by a Webflow CMS Collection List.
 // A row of round photos that never gets cut off at the screen edge: near each side the picture is bent so every
 // disc smears into the border as a streak with a blue rim, and grows back out of a streak on the other side.
-// noa changes: the row is still until someone clicks. Clicking a disc (or an arrow, or the arrow keys) slides
-// it to the centre with a soft power1.out. Only the centre disc shows its name and info: on each change the old
-// name rolls up out of a mask while the new one rises from below, the description lines stagger in, then the button.
+// The row drifts on its own (and a little with page scroll). There is no click or arrow control: hovering a disc
+// (or tabbing to its button) eases the row to a stop and shows that item's description and button (the name always shows); leaving
+// it hides them and the row drifts on. Reduced motion: the row stays still.
 //
 // Markup lives in the Designer (Portfolio Highlights section, under the Column Gallery):
 //   [data-anm-edge-carousel]            root. Config attributes (all optional):
 //       data-anm-edge="16"                width of the smear band at each side, % of the row width (6-30)
 //       data-anm-split="1"                strength of the blue rim at the outer end of each streak (0-2)
 //       data-anm-bump="0"                 how much larger the centre disc grows (0-0.6)
-//       data-anm-duration="1.2"           how long a click takes to slide the row (0.3-3)
+//       data-anm-autoplay="60"            drift speed in px per second (0 = still; negative drifts the other way)
+//       data-anm-scroll-speed="0.9"       how far the row slides per pixel of page scroll (0-2)
 //       data-anm-rim="#2957ff"            colour of the rim
 //     [data-anm-ec-band]                  the row; the canvas is added here
 //       Collection List (Portfolio, Highlighted = on, sorted by Order)
-//         [data-anm-ec-item] (each item)  .ec_name (Name), .ec_img (Cover Image), .ec_info (Description + button)
-//     [data-anm-ec-prev] / [data-anm-ec-next]   arrow buttons
+//         [data-anm-ec-item] (each item)  .ec_name (Name), .ec_img (Cover Image), .ec_info (.ec_desc + .ec_btn)
 // Each item stays a real DOM element (links, alt text, focus); the script only lays them out along the row and
 // draws the photos with WebGL underneath. Without WebGL the DOM photos show as plain circles.
 import { gsap, SplitText } from '../../lib/gsap-global.js';
@@ -110,6 +110,7 @@ const CANVAS_PAD = 0.25;    // canvas is this much of a disc taller than a disc,
 const TEX_SIZE = 512;
 const MAX_DPR = 2;
 const KICK = 0.6;           // how much the rim and band grow while the row is moving fast
+const DRIFT_EASE = 2.4;     // how fast the drift eases to a stop on hover and back up after (per second)
 
 function toNumber(value, fallback) {
   const n = parseFloat(value);
@@ -143,9 +144,7 @@ export function initEdgeCarousels() {
 export function createEdgeCarousel(container) {
   // --- 1. Selectors ---
   const band = container.querySelector('[data-anm-ec-band]');
-  const prevBtn = container.querySelector('[data-anm-ec-prev]');
-  const nextBtn = container.querySelector('[data-anm-ec-next]');
-  let items = band ? Array.from(band.querySelectorAll('[data-anm-ec-item]')) : [];
+  const items = band ? Array.from(band.querySelectorAll('[data-anm-ec-item]')) : [];
   if (!band || items.length < 2) return null;
   const list = items[0].parentElement;
 
@@ -154,21 +153,20 @@ export function createEdgeCarousel(container) {
   const edge = clamp(toNumber(ds.anmEdge, 16), 6, 30) / 100;
   const split = clamp(toNumber(ds.anmSplit, 1), 0, 2);
   const bump = clamp(toNumber(ds.anmBump, 0), 0, 0.6);
-  const duration = clamp(toNumber(ds.anmDuration, 1.2), 0.3, 3);
+  const autoplay = clamp(toNumber(ds.anmAutoplay, 60), -240, 240);
+  const scrollSpeed = clamp(toNumber(ds.anmScrollSpeed, 0.9), 0, 2);
   const rimColor = parseColor(ds.anmRim, [0.16, 0.34, 1.0]);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- 3. State ---
   const count = items.length;          // real items; clones repeat them when the row is wider than the ring
-  let slots = [];                      // { el, img, index } for every item on the row, clones included
-  let w = 0, rowH = 0, disc = 0, step = 0, ring = 0, discY = 0, canvasTop = 0, canvasH = 0;
-  const state = { offset: 0 };         // px the row has slid; disc k sits at k*step - offset
-  let target = 0;                      // offset the current slide is heading to
-  let tween = null;
+  let slots = [];                      // { el, img, index, info } for every item on the row, clones included
+  let w = 0, disc = 0, step = 0, ring = 0, discY = 0, canvasTop = 0, canvasH = 0;
+  let offset = 0;                      // px the row has slid; disc k sits at k*step - offset
+  let drift = 0;                       // current drift speed (px/s), eases towards autoplay or 0
+  let hovered = null;                  // slot under the pointer (or holding focus): the row waits for it
   let lastOffset = 0, speed = 0;
-  let shownIndex = -1;                 // item whose name and info are on the stage
-  let stageCur = null;                 // { el, splits, tl } on the stage now
-  const stageOut = new Set();          // copies still animating out
+  let lastScroll = window.scrollY;
   let dirty = true;
   let gl = null;
   let ro = null;
@@ -180,14 +178,9 @@ export function createEdgeCarousel(container) {
     return ((v + ring / 2) % ring + ring) % ring - ring / 2;
   }
 
-  function activeIndex() {
-    return ((Math.round(target / step) % count) + count) % count;
-  }
-
   function measure() {
-    // Keep the same disc in the middle: which stop the row is at (or heading to), in the old step size.
-    const stop = step ? Math.round(target / step) : 0;
-    if (tween) { tween.kill(); tween = null; }
+    // Keep the row where it was, in the new step size.
+    const at = step ? offset / step : 0;
     w = band.clientWidth;
     disc = clamp(w / PER_VIEW / SPACING, MIN_DISC, MAX_DISC);
     // On phones the neighbours move in so they peek into the edge bands and smear there.
@@ -195,7 +188,7 @@ export function createEdgeCarousel(container) {
     container.style.setProperty('--ec-disc', disc + 'px');
     ensureClones();
     ring = slots.length * step;
-    // Items are positioned absolutely, so the list keeps the height of the tallest one (its text is only faded).
+    // Items are positioned absolutely, so the list keeps the height of the tallest one (its text is only hidden).
     list.style.height = '';
     list.style.height = Math.max(...slots.map((s) => s.el.offsetHeight)) + 'px';
     // Where the disc row sits inside the band, from the first photo's box.
@@ -205,8 +198,7 @@ export function createEdgeCarousel(container) {
     discY = imgBox.top - bandBox.top + imgBox.height / 2;
     canvasH = Math.round(disc * (1 + bump + CANVAS_PAD * 2));
     canvasTop = Math.round(discY - canvasH / 2);
-    rowH = band.clientHeight;
-    target = state.offset = stop * step;
+    offset = lastOffset = at * step;
   }
 
   // The ring must be wider than the row plus a disc either side, or a disc would jump in mid-view.
@@ -222,46 +214,42 @@ export function createEdgeCarousel(container) {
       list.appendChild(twin);
       slots.push(makeSlot(twin, index));
     }
-    if (gl) slots.forEach((s) => { if (!s.tex) s.tex = gl.textures[s.index]; });
   }
 
   function makeSlot(el, index) {
     const img = el.querySelector('.ec_img') || el.querySelector('img');
-    const slot = { el, img, index, tex: gl ? gl.textures[index] : null };
-    img.addEventListener('click', () => goToSlot(slots.indexOf(slot)));
+    const slot = { el, img, index, info: null };
+    slot.onEnter = (e) => { if (e.pointerType === 'mouse') setHover(slot); };
+    slot.onLeave = (e) => { if (e.pointerType === 'mouse' && hovered === slot) setHover(null); };
+    slot.onFocusIn = () => setHover(slot);
+    slot.onFocusOut = (e) => { if (hovered === slot && !el.contains(e.relatedTarget)) setHover(null); };
+    el.addEventListener('pointerenter', slot.onEnter);
+    el.addEventListener('pointerleave', slot.onLeave);
+    el.addEventListener('focusin', slot.onFocusIn);
+    el.addEventListener('focusout', slot.onFocusOut);
     return slot;
   }
 
-  // Only the centre item shows its name and info. They live on a "stage": a copy of the item pinned to the
-  // centre, so the text can roll in place while the row slides underneath.
-  function syncInfo(animate = true) {
-    const active = activeIndex();
-    slots.forEach((s) => s.el.classList.toggle('is-active', s.index === active));
-    if (active === shownIndex) return;
-    shownIndex = active;
-    showOnStage(active, animate && !reduce.matches);
+  // --- 5. Hover: stop the row and show that item's text ---
+  function setHover(slot) {
+    if (hovered === slot) return;
+    if (hovered) hideInfo(hovered);
+    hovered = slot;
+    if (slot) showInfo(slot);
   }
 
-  function buildStageCopy(index) {
-    const el = items[index].cloneNode(true);
-    el.removeAttribute('data-anm-ec-item');
-    el.removeAttribute('id');
-    el.classList.add('ec_stage');
-    el.setAttribute('aria-live', 'polite');
-    el.style.transform = 'translate3d(' + (w / 2 - disc / 2) + 'px,0,0)';
-    const img = el.querySelector('.ec_img');
-    if (img) { img.setAttribute('aria-hidden', 'true'); img.alt = ''; }
-    list.appendChild(el);
-    const name = el.querySelector('.ec_name');
+  // The name always shows. On hover the description lines rise out of masks one by one, then the button fades up.
+  function showInfo(slot) {
+    if (slot.info) {
+      slot.info.tl.timeScale(1).play();
+      return;
+    }
+    const el = slot.el;
+    el.classList.add('is-shown');
     const desc = el.querySelector('.ec_desc');
     const btn = el.querySelector('.ec_btn');
     const splits = [];
-    let nameLines = [], descLines = [];
-    if (name) {
-      const sp = SplitText.create(name, { type: 'lines', mask: 'lines' });
-      splits.push(sp);
-      nameLines = sp.lines;
-    }
+    let descLines = [];
     if (desc) {
       const sp = SplitText.create(desc, { type: 'lines', mask: 'lines' });
       splits.push(sp);
@@ -271,88 +259,48 @@ export function createEdgeCarousel(container) {
         const boxes = sp.masks && sp.masks.length ? sp.masks : descLines;
         boxes.slice(DESC_LINES).forEach((m) => m.remove());
         const last = descLines[DESC_LINES - 1];
-        last.textContent = last.textContent.replace(/[\s,;:.]*\S*\s*$/, '') + '\u2026';
+        last.textContent = last.textContent.replace(/[\s,;:.]*\S*\s*$/, '') + '…';
         descLines = descLines.slice(0, DESC_LINES);
       }
     }
-    return { el, splits, nameLines, descLines, btn };
-  }
-
-  function dropStageCopy(copy) {
-    if (copy.tl) copy.tl.kill();
-    copy.splits.forEach((sp) => sp.revert());
-    copy.el.remove();
-    stageOut.delete(copy);
-  }
-
-  function showOnStage(index, animate) {
-    // Anything still leaving goes now, so fast clicking never stacks copies.
-    stageOut.forEach(dropStageCopy);
-    const old = stageCur;
-    const next = buildStageCopy(index);
-    stageCur = next;
-    if (!animate) {
-      if (old) dropStageCopy(old);
-      return;
-    }
-    if (old) {
-      if (old.tl) old.tl.kill();
-      stageOut.add(old);
-      old.el.style.pointerEvents = 'none';
-      old.tl = gsap.timeline({ onComplete: () => dropStageCopy(old) })
-        .to(old.nameLines, { yPercent: -100, duration: 0.45, ease: 'power2.in' }, 0)
-        .to(old.descLines, { yPercent: -100, duration: 0.35, ease: 'power2.in', stagger: 0.03 }, 0)
-        .to(old.btn, { autoAlpha: 0, y: -8, duration: 0.25, ease: 'power2.in' }, 0);
-    }
-    const d = old ? 0.3 : 0;
-    next.tl = gsap.timeline()
-      .from(next.nameLines, { yPercent: 100, duration: 0.7, ease: TEXT_EASE }, d)
-      .from(next.descLines, { yPercent: 100, duration: 0.6, ease: TEXT_EASE, stagger: 0.08 }, d + 0.15)
-      .from(next.btn, { autoAlpha: 0, y: 12, duration: 0.5, ease: TEXT_EASE }, d + 0.15 + 0.08 * Math.max(next.descLines.length - 1, 0) + 0.25);
-  }
-
-  function rebuildStage() {
-    stageOut.forEach(dropStageCopy);
-    if (stageCur) dropStageCopy(stageCur);
-    stageCur = null;
-    shownIndex = -1;
-    syncInfo(false);
-  }
-
-  // --- 5. Motion ---
-  function slideTo(nextTarget) {
-    target = nextTarget;
-    if (tween) tween.kill();
-    syncInfo();
-    if (reduce.matches) {
-      state.offset = target;
-      dirty = true;
-      return;
-    }
-    tween = gsap.to(state, {
-      offset: target,
-      duration,
-      ease: 'power1.out',
-      onUpdate: () => { dirty = true; },
-      onComplete: () => { tween = null; },
+    const info = { splits };
+    const fast = reduce.matches;
+    info.tl = gsap.timeline({
+      onReverseComplete: () => {
+        info.splits.forEach((sp) => sp.revert());
+        el.classList.remove('is-shown');
+        if (slot.info === info) slot.info = null;
+      },
     });
+    if (fast) {
+      info.tl.fromTo([descLines, btn].flat().filter(Boolean), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, ease: 'none' });
+    } else {
+      info.tl
+        .fromTo(descLines, { yPercent: 100 }, { yPercent: 0, duration: 0.6, ease: TEXT_EASE, stagger: 0.08 }, 0);
+      if (btn) {
+        info.tl.fromTo(btn, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: TEXT_EASE },
+          0.25 + 0.08 * Math.max(descLines.length - 1, 0));
+      }
+    }
+    slot.info = info;
   }
 
-  function goToSlot(i) {
-    if (i < 0) return;
-    const x = wrap(i * step - target);
-    if (Math.abs(x) < 1) return;
-    slideTo(target + x);
+  function hideInfo(slot) {
+    if (slot.info) slot.info.tl.timeScale(2).reverse();
   }
 
-  function stepBy(dir) {
-    slideTo(Math.round(target / step) * step + dir * step);
+  function dropInfo(slot) {
+    if (!slot.info) return;
+    slot.info.tl.kill();
+    slot.info.splits.forEach((sp) => sp.revert());
+    slot.el.classList.remove('is-shown');
+    slot.info = null;
   }
 
   // --- 6. Layout + rendering ---
   function layout() {
     slots.forEach((s, i) => {
-      const x = wrap(i * step - state.offset);
+      const x = wrap(i * step - offset);
       const scale = 1 + bump * Math.exp(-Math.pow(x / (w * BUMP_SPREAD), 2));
       s.x = x;
       s.size = disc * scale;
@@ -360,6 +308,8 @@ export function createEdgeCarousel(container) {
       if (bump) s.img.style.transform = 'scale(' + scale + ')';
       const out = Math.abs(x) > w / 2 + disc;
       s.el.style.visibility = out ? 'hidden' : '';
+      // A hovered disc that drifted off the row lets go, so the row never waits on something out of sight.
+      if (out && hovered === s) setHover(null);
     });
   }
 
@@ -514,9 +464,18 @@ export function createEdgeCarousel(container) {
   }
 
   function tick(time, deltaMs) {
-    const dt = Math.max(1 / 240, (deltaMs || 16) / 1000);
-    const v = Math.abs(state.offset - lastOffset) / dt;
-    lastOffset = state.offset;
+    const dt = Math.min(0.05, Math.max(1 / 240, (deltaMs || 16) / 1000));
+    // The drift eases to a stop on hover, off screen and under reduced motion, and back up after.
+    const want = autoplay && !reduce.matches && !hovered && inView ? autoplay : 0;
+    drift += (want - drift) * (1 - Math.exp(-dt * DRIFT_EASE));
+    if (Math.abs(drift) > 0.05) {
+      offset += drift * dt;
+      dirty = true;
+    } else if (!want) {
+      drift = 0;
+    }
+    const v = Math.abs(offset - lastOffset) / dt;
+    lastOffset = offset;
     const before = speed;
     speed += (v - speed) * Math.min(1, dt * 12);
     if (speed < 1) speed = 0;
@@ -528,14 +487,15 @@ export function createEdgeCarousel(container) {
   }
 
   // --- 7. Event listeners ---
-  function handleKey(e) {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    stepBy(e.key === 'ArrowRight' ? 1 : -1);
+  // Scrolling the page nudges the row too, except while an item is held open.
+  function handleScroll() {
+    const y = window.scrollY;
+    if (!hovered) {
+      offset += (y - lastScroll) * scrollSpeed;
+      dirty = true;
+    }
+    lastScroll = y;
   }
-
-  function handlePrev() { stepBy(-1); }
-  function handleNext() { stepBy(1); }
 
   function handleContextLost(e) {
     e.preventDefault();
@@ -544,28 +504,27 @@ export function createEdgeCarousel(container) {
   }
 
   function handleResize() {
+    setHover(null);
+    slots.forEach(dropInfo);
     measure();
     sizeGL();
-    rebuildStage();
     dirty = true;
   }
 
   // --- 8. Initial DOM state ---
   slots = items.map((el, i) => makeSlot(el, i));
   container.classList.add('ec_ready');
+  // The row moves on its own now, so the old "use the arrow keys" label no longer fits.
+  band.setAttribute('aria-label', 'Portfolio highlights');
   measure();
   gl = buildGL();
   if (!gl) container.classList.add('ec_nogl');
-  else slots.forEach((s) => { s.tex = gl.textures[s.index]; });
   // Start with the first item in the middle, so a disc already sits inside each edge band.
   sizeGL();
-  syncInfo(false);
   layout();
   if (gl) render();
 
-  band.addEventListener('keydown', handleKey);
-  if (prevBtn) prevBtn.addEventListener('click', handlePrev);
-  if (nextBtn) nextBtn.addEventListener('click', handleNext);
+  window.addEventListener('scroll', handleScroll, { passive: true });
   ro = new ResizeObserver(handleResize);
   ro.observe(band);
   io = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (inView) dirty = true; });
@@ -575,15 +534,18 @@ export function createEdgeCarousel(container) {
   // --- 9. Public API ---
   function kill() {
     gsap.ticker.remove(tick);
-    if (tween) tween.kill();
-    stageOut.forEach(dropStageCopy);
-    if (stageCur) dropStageCopy(stageCur);
-    band.removeEventListener('keydown', handleKey);
-    if (prevBtn) prevBtn.removeEventListener('click', handlePrev);
-    if (nextBtn) nextBtn.removeEventListener('click', handleNext);
+    window.removeEventListener('scroll', handleScroll);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
-    slots.forEach((s) => { if (s.el.hasAttribute('data-ec-clone')) s.el.remove(); else s.el.style.transform = ''; });
+    slots.forEach((s) => {
+      dropInfo(s);
+      s.el.removeEventListener('pointerenter', s.onEnter);
+      s.el.removeEventListener('pointerleave', s.onLeave);
+      s.el.removeEventListener('focusin', s.onFocusIn);
+      s.el.removeEventListener('focusout', s.onFocusOut);
+      if (s.el.hasAttribute('data-ec-clone')) s.el.remove();
+      else s.el.style.transform = '';
+    });
     if (gl) {
       gl.canvas.removeEventListener('webglcontextlost', handleContextLost);
       const ext = gl.g.getExtension('WEBGL_lose_context');
@@ -594,5 +556,5 @@ export function createEdgeCarousel(container) {
     container.classList.remove('ec_ready', 'ec_nogl');
   }
 
-  return { next: handleNext, prev: handlePrev, goTo: (i) => goToSlot(i), refresh: handleResize, kill };
+  return { refresh: handleResize, kill };
 }

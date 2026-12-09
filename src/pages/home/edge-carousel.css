@@ -18,22 +18,25 @@
   z-index: 1;
 }
 
+/* Only the photo (and, once shown, the text and button) catch the pointer, so hovering the empty space
+   under a disc doesn't stop the row. */
 .ec_ready [data-anm-ec-item] {
   position: absolute;
   left: 0;
   top: 0;
   width: var(--ec-disc);
   will-change: transform;
+  pointer-events: none;
 }
 
 .ec_ready .ec_img {
   width: var(--ec-disc);
   height: var(--ec-disc);
-  cursor: pointer;
   transform-origin: 50% 50%;
+  pointer-events: auto;
 }
 
-/* With WebGL the canvas draws the photos; the DOM photo stays as the hover/click target and for alt text. */
+/* With WebGL the canvas draws the photos; the DOM photo stays as the hover target and for alt text. */
 .ec_ready:not(.ec_nogl) .ec_img { opacity: 0; }
 
 .ec_desc {
@@ -43,24 +46,16 @@
   overflow: hidden;
 }
 
-/* The row's own copies keep their text for layout (and screen readers) but never show it: only the centre
-   item's text shows, on the stage, a copy pinned to the centre that the script animates. */
-.ec_ready [data-anm-ec-item] .ec_name,
+/* The name always shows above the photo. The body text and button stay in the layout (and for screen readers)
+   but only show on the hovered item. */
 .ec_ready [data-anm-ec-item] .ec_info { visibility: hidden; }
 
-.ec_ready .ec_stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--ec-disc);
-  z-index: 2;
-  pointer-events: none;
-}
-.ec_ready .ec_stage .ec_img { visibility: hidden; }
-.ec_ready .ec_stage .ec_btn { pointer-events: auto; }
-/* The split lines replace the CSS clamp on the stage copy. */
-.ec_ready .ec_stage .ec_desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.ec_ready [data-anm-ec-item].is-shown .ec_info { visibility: visible; pointer-events: auto; }
 
-.ec_arrow { cursor: pointer; }
-.ec_arrow:focus-visible,
-[data-anm-ec-band]:focus-visible { outline: 2px solid var(--_colour---font--primary, #181c16); outline-offset: 4px; }
+/* The split lines replace the CSS clamp while the text shows. */
+.ec_ready .is-shown .ec_desc { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+.ec_btn:focus-visible { outline: 2px solid var(--_colour---font--primary, #181c16); outline-offset: 4px; }
+
+/* The row moves on its own now: the old prev/next arrows are not used. */
+.ec_ready .ec_nav { display: none; }
