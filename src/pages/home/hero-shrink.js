@@ -30,7 +30,7 @@ function smoothstep(a, b, x) { var t = clamp(0, 1, (x - a) / (b - a)); return t 
 export function initHeroShrink() {
   var track = document.querySelector('[data-anm-hero-shrink]');
   if (!track) return;
-  var hero = track.querySelector('.hero') || track.firstElementChild;
+  var hero = track.querySelector('.hero_stage, .hero') || track.firstElementChild;
   var media = track.querySelector('[data-anm-gp-page-img], .gp_page_img');
   var video = media && media.querySelector('video, img');
   var content = track.querySelector('[data-hero-content]');

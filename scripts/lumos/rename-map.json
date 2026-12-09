@@ -1,0 +1,71 @@
+{
+  "_note": "Old -> Lumos names. 'classes' are base classes (renamed everywhere). 'combos' are combo classes, renamed only on the listed parent. 'variables' are Webflow variable names (folder/name). Prefixes cg_, ec_, fv_, gp_ and hero_ already follow Lumos component_element naming and stay.",
+  "classes": {
+    "heading-1": "u-text-style-h1",
+    "heading-2": "u-text-style-h2",
+    "heading-3": "u-text-style-h3",
+    "heading-4": "u-text-style-h4",
+    "heading-5": "u-text-style-h5",
+    "heading-6": "u-text-style-h6",
+    "body-lg": "u-text-style-large",
+    "body-md": "u-text-style-main",
+    "body-sm": "u-text-style-small",
+    "title-lg": "u-text-style-title-large",
+    "title-md": "u-text-style-title-main",
+    "title-sm": "u-text-style-title-small",
+    "label-lg": "u-text-style-label-large",
+    "label-md": "u-text-style-label-main",
+    "label-sm": "u-text-style-label-small",
+
+    "all_sections": "page_main",
+
+    "nav-wrapper": "nav_wrap",
+    "nav-bar": "nav_bar",
+    "nav-logo": "nav_logo",
+    "nav-logo-img": "nav_logo_img",
+    "nav-links": "nav_links",
+    "nav-link": "nav_link",
+    "nav-contact": "nav_contact",
+    "nav-ticker": "nav_ticker_wrap",
+    "nav-ticker-track": "nav_ticker_track",
+    "nav-ticker-group": "nav_ticker_group",
+    "nav-ticker-item": "nav_ticker_item",
+    "nav-ticker-label": "nav_ticker_label",
+    "nav-dot": "nav_ticker_dot",
+    "nav-arrow": "nav_ticker_arrow",
+    "gradient-blur": "nav_ticker_fade",
+
+    "hs_track": "hero_wrap",
+    "hero": "hero_stage",
+    "hero-text": "hero_overlay",
+    "hs_text": "hero_statement",
+    "hs_logo": "hero_logo",
+    "hs_body": "hero_statement_text",
+    "h2_title": "hero_statement_title",
+    "divider": "hero_divider",
+
+    "padding": "u-site-padding"
+  },
+  "combos": [
+    { "parent": "gradient-blur", "old": "right", "new": "is-right" },
+    { "parent": "hero", "old": "fill-screen", "new": "is-full-height" },
+    { "parent": "divider", "old": "margin-top-20", "new": "is-spaced" },
+    { "parent": "padding", "old": "top", "new": "is-space-top" },
+    { "parent": "padding", "old": "bottom", "new": "is-space-bottom" },
+    { "parent": "padding", "old": "global", "new": "is-space-y" }
+  ],
+  "variables": {
+    "spacing/2xs": "space/1",
+    "spacing/xs": "space/2",
+    "spacing/sm": "space/3",
+    "spacing/md": "space/4",
+    "spacing/lg": "space/5",
+    "spacing/xl": "space/6",
+    "spacing/2xl": "space/7",
+    "spacing/3xl": "space/8",
+    "spacing/none": "section-space/none",
+    "spacing/4xl": "section-space/small",
+    "spacing/5xl": "section-space/main",
+    "spacing/6xl": "section-space/large"
+  }
+}

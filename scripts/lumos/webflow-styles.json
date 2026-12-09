@@ -1,0 +1,1264 @@
+[
+ {
+  "name": "ec_intro",
+  "parents": [
+   "heading-6"
+  ],
+  "new": "portfolio_intro",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-4"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "top",
+  "parents": [
+   "padding"
+  ],
+  "new": "is-top",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "gp_loader",
+  "parents": [],
+  "new": "loader_loader",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hs_body",
+  "parents": [
+   "body-lg"
+  ],
+  "new": "hero_statement_text",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-sub",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_title",
+  "parents": [],
+  "new": "gallery_title",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "bottom",
+  "parents": [
+   "padding"
+  ],
+  "new": "is-bottom",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "cg_col_link",
+  "parents": [],
+  "new": "gallery_col_link",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_cols",
+  "parents": [],
+  "new": "gallery_cols",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-3"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "global",
+  "parents": [
+   "padding"
+  ],
+  "new": "is-global",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_label_text",
+  "parents": [
+   "label-sm"
+  ],
+  "new": "gallery_label_text",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-card",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_thumb",
+  "parents": [],
+  "new": "gallery_thumb",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_name",
+  "parents": [
+   "heading-4"
+  ],
+  "new": "portfolio_name",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "title-md"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-2"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "hs_logo",
+  "parents": [],
+  "new": "hero_logo",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_list",
+  "parents": [],
+  "new": "portfolio_list",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "heading-2",
+  "parents": [],
+  "new": "u-text-style-h2",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "body-sm"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "title-sm"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_headline_two",
+  "parents": [],
+  "new": "gallery_headline_two",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_label",
+  "parents": [],
+  "new": "gallery_label",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "label-md",
+  "parents": [],
+  "new": "u-text-style-label-main",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_content",
+  "parents": [],
+  "new": "gallery_content",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "divider",
+  "parents": [],
+  "new": "hero_divider",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hs_track",
+  "parents": [],
+  "new": "hero_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_kicker",
+  "parents": [],
+  "new": "gallery_kicker",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-ticker-label",
+  "parents": [
+   "label-sm"
+  ],
+  "new": "nav_ticker_label",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "padding",
+  "parents": [],
+  "new": "u-site-padding",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-links",
+  "parents": [],
+  "new": "nav_menu_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_col_thumb",
+  "parents": [],
+  "new": "gallery_col_thumb",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_info",
+  "parents": [],
+  "new": "portfolio_info",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_col_data",
+  "parents": [],
+  "new": "gallery_col_data",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "body-md"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_tagline",
+  "parents": [],
+  "new": "gallery_tagline",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_title",
+  "parents": [
+   "heading-2"
+  ],
+  "new": "portfolio_title",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-hint",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "gp_page_img",
+  "parents": [],
+  "new": "loader_page_img",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero",
+  "parents": [],
+  "new": "hero_stage",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_aside",
+  "parents": [],
+  "new": "gallery_aside",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "heading-6",
+  "parents": [],
+  "new": "u-text-style-h6",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero-text",
+  "parents": [],
+  "new": "hero_inner",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_meta_label",
+  "parents": [
+   "body-lg"
+  ],
+  "new": "hero_meta_label",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "ec_img",
+  "parents": [],
+  "new": "portfolio_img",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_content",
+  "parents": [],
+  "new": "hero_content",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_close",
+  "parents": [],
+  "new": "gallery_close",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-6"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "fv_body",
+  "parents": [],
+  "new": "founders_body",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_col_lead",
+  "parents": [],
+  "new": "gallery_col_lead",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_cta",
+  "parents": [],
+  "new": "gallery_cta",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "p-body",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "hero_title",
+  "parents": [],
+  "new": "hero_title",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_side",
+  "parents": [],
+  "new": "founders_side",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-caption-row",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "nav-bar",
+  "parents": [],
+  "new": "nav_bar",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_meta",
+  "parents": [],
+  "new": "hero_meta",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "heading-4",
+  "parents": [],
+  "new": "u-text-style-h4",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_side_label",
+  "parents": [
+   "body-sm"
+  ],
+  "new": "founders_side_label",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "label-sm",
+  "parents": [],
+  "new": "u-text-style-label-small",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "gradient-blur",
+  "parents": [],
+  "new": "nav_ticker_fade",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_nav_btn",
+  "parents": [],
+  "new": "gallery_nav_btn",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-mask",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_chapter",
+  "parents": [],
+  "new": "gallery_chapter",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "title-lg",
+  "parents": [],
+  "new": "u-text-style-title-large",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_meta_item",
+  "parents": [],
+  "new": "hero_meta_item",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_tabs",
+  "parents": [],
+  "new": "founders_tabs",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_layers",
+  "parents": [],
+  "new": "gallery_layers",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-counter-wrap",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "heading-3",
+  "parents": [],
+  "new": "u-text-style-h3",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "hero_meta_label",
+  "parents": [],
+  "new": "hero_meta_label",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_tab",
+  "parents": [
+   "body-lg"
+  ],
+  "new": "founders_tab",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "gp_mark",
+  "parents": [],
+  "new": "loader_mark",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_icon",
+  "parents": [],
+  "new": "gallery_icon",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hs_body",
+  "parents": [],
+  "new": "hero_statement_text",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_cta_mask",
+  "parents": [],
+  "new": "gallery_cta_mask",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_meta_value",
+  "parents": [],
+  "new": "hero_meta_value",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "is-active",
+  "parents": [
+   "body-lg",
+   "fv_tab"
+  ],
+  "new": "is-active",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "label-sm"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "label-lg",
+  "parents": [],
+  "new": "u-text-style-label-large",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_panel",
+  "parents": [],
+  "new": "gallery_panel",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "Body",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "nav-ticker",
+  "parents": [],
+  "new": "nav_ticker_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_stage",
+  "parents": [],
+  "new": "founders_stage",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "h2_title",
+  "parents": [
+   "heading-2"
+  ],
+  "new": "hero_statement_title",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-sides",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "label-lg"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "fv_media",
+  "parents": [],
+  "new": "founders_media",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "title-sm",
+  "parents": [],
+  "new": "u-text-style-title-small",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "body-sm",
+  "parents": [],
+  "new": "u-text-style-small",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-arrow",
+  "parents": [],
+  "new": "nav_ticker_arrow",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "margin-top-20",
+  "parents": [
+   "divider"
+  ],
+  "new": "is-spaced",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "cg_row",
+  "parents": [],
+  "new": "gallery_row",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-ticker-track",
+  "parents": [],
+  "new": "nav_ticker_track",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_shade",
+  "parents": [],
+  "new": "founders_shade",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-word-mask",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_col_desc",
+  "parents": [],
+  "new": "gallery_col_desc",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "heading-5",
+  "parents": [],
+  "new": "u-text-style-h5",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hs_text",
+  "parents": [],
+  "new": "hero_statement_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_thumb_img",
+  "parents": [],
+  "new": "gallery_thumb_img",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_play",
+  "parents": [],
+  "new": "founders_play",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "h2_title",
+  "parents": [],
+  "new": "hero_statement_title",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-link",
+  "parents": [],
+  "new": "nav_menu_link",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "body-lg",
+  "parents": [],
+  "new": "u-text-style-large",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-1"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_thumb_slot",
+  "parents": [],
+  "new": "gallery_thumb_slot",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-ticker-group",
+  "parents": [],
+  "new": "nav_ticker_group",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "nav-dot",
+  "parents": [],
+  "new": "nav_ticker_dot",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "heading-5"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "nav-contact",
+  "parents": [],
+  "new": "nav_contact",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_wrap",
+  "parents": [],
+  "new": "gallery_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "heading-1",
+  "parents": [],
+  "new": "u-text-style-h1",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_chapters",
+  "parents": [],
+  "new": "gallery_chapters",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_col_img",
+  "parents": [],
+  "new": "gallery_col_img",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-title",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "nav-logo-img",
+  "parents": [],
+  "new": "nav_logo_img",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "gp_count",
+  "parents": [],
+  "new": "loader_count",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-preview",
+  "parents": [
+   "cg_panel"
+  ],
+  "new": "is-preview",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "ec_band",
+  "parents": [],
+  "new": "portfolio_band",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-cards",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "sphere-counter",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "nav-wrapper",
+  "parents": [],
+  "new": "nav_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_arrow",
+  "parents": [],
+  "new": "portfolio_arrow",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_nav",
+  "parents": [],
+  "new": "portfolio_nav",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "title-md",
+  "parents": [],
+  "new": "u-text-style-title-main",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "nav-ticker-item",
+  "parents": [],
+  "new": "nav_ticker_item",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-caption",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "fill-screen",
+  "parents": [
+   "hero"
+  ],
+  "new": "is-full-height",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "nav-ticker-label",
+  "parents": [],
+  "new": "nav_ticker_label",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_play_icon",
+  "parents": [],
+  "new": "founders_play_icon",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_headline",
+  "parents": [],
+  "new": "gallery_headline",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "sphere-stage",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "sphere-side",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "label-md"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "nav-logo",
+  "parents": [],
+  "new": "nav_logo_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "body-md",
+  "parents": [],
+  "new": "u-text-style-main",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_captions",
+  "parents": [],
+  "new": "founders_captions",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "cg_col_line",
+  "parents": [],
+  "new": "gallery_col_line",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "ec_item",
+  "parents": [],
+  "new": "portfolio_item",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_item",
+  "parents": [],
+  "new": "founders_item",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "hero_title",
+  "parents": [
+   "heading-1"
+  ],
+  "new": "hero_title",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-word",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_headline_one",
+  "parents": [],
+  "new": "gallery_headline_one",
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "right",
+  "parents": [
+   "gradient-blur"
+  ],
+  "new": "is-right",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-hero",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "fv_wrap",
+  "parents": [],
+  "new": "founders_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-active",
+  "parents": [
+   "fv_item"
+  ],
+  "new": "is-active",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "title-lg"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_col",
+  "parents": [],
+  "new": "gallery_col",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_wrap",
+  "parents": [],
+  "new": "portfolio_wrap",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "is-emphasized",
+  "parents": [
+   "body-lg"
+  ],
+  "new": "is-emphasized",
+  "used": false,
+  "combo": true
+ },
+ {
+  "name": "cg_label_text",
+  "parents": [],
+  "new": "gallery_label_text",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "sphere-mark",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "fv_top",
+  "parents": [],
+  "new": "founders_top",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_quote",
+  "parents": [
+   "heading-5"
+  ],
+  "new": "founders_quote",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-label",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_nav",
+  "parents": [],
+  "new": "gallery_nav",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_top",
+  "parents": [],
+  "new": "portfolio_top",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "all_sections",
+  "parents": [],
+  "new": "page_main",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_btn",
+  "parents": [
+   "label-md"
+  ],
+  "new": "portfolio_btn",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "fv_eyebrow",
+  "parents": [],
+  "new": "founders_eyebrow",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_person",
+  "parents": [],
+  "new": "founders_person",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "ec_desc",
+  "parents": [
+   "body-lg"
+  ],
+  "new": "portfolio_desc",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "sphere-letter",
+  "parents": [],
+  "new": null,
+  "used": false,
+  "combo": false
+ },
+ {
+  "name": "cg_info",
+  "parents": [],
+  "new": "gallery_info",
+  "used": true,
+  "combo": false
+ },
+ {
+  "name": "fv_title",
+  "parents": [
+   "heading-2"
+  ],
+  "new": "founders_title",
+  "used": true,
+  "combo": true
+ },
+ {
+  "name": "gp_page",
+  "parents": [],
+  "new": "loader_page",
+  "used": true,
+  "combo": false
+ }
+]

@@ -1,21 +1,23 @@
 /* Home page CSS. Moved from the Webflow page settings <head>. Loaded render-blocking by the loader. */
+/* Lumos switch (2026-12-09): old class names are kept next to the new ones until Webflow is published
+   with the new names. Remove the old ones (nav-wrapper, nav-ticker-track, hs_*, .hero) after that. */
 
 /* Nav ticker */
 @keyframes nav-ticker-left {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-.nav-ticker-track {
+.nav-ticker-track, .nav_ticker_track {
   animation: nav-ticker-left 36s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-ticker-track { animation: none; }
+  .nav-ticker-track, .nav_ticker_track { animation: none; }
 }
 
 /* Gooey preloader */
 .gp-loading, .gp-loading body { overflow: hidden; }
-.gp-loading .nav-wrapper { opacity: 0; visibility: hidden; }
-.nav-wrapper { transition: opacity .6s ease, visibility .6s; }
+.gp-loading .nav-wrapper, .gp-loading .nav_wrap { opacity: 0; visibility: hidden; }
+.nav-wrapper, .nav_wrap { transition: opacity .6s ease, visibility .6s; }
 .gp_page { clip-path: circle(var(--gp-r, 150%) at 50% 50%); }
 .gp-loading .gp_page { --gp-r: 0px; }
 .gp_loader > .w-embed { position: absolute; inset: 0; }
@@ -35,10 +37,10 @@
 
 /* Hero shrink (hero-shrink.js): the hero sticks while its track scrolls past. The card text and
    wordmark start hidden below / transparent so nothing flashes before the script runs. */
-.hs_track > .hero { position: sticky; top: 0; }
-.hs_text { opacity: 0; }
-.hero > .hs_text { position: absolute; top: 0; left: 0; right: 0; z-index: 4; margin: 0; padding-top: 0; padding-bottom: 0; transform: translate3d(0, 110vh, 0); will-change: transform, opacity; }
-.hs_logo { opacity: 0; will-change: transform, opacity; }
-.hs_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
+.hs_track > .hero, .hero_wrap > .hero_stage { position: sticky; top: 0; }
+.hs_text, .hero_statement { opacity: 0; }
+.hero > .hs_text, .hero_stage > .hero_statement { position: absolute; top: 0; left: 0; right: 0; z-index: 4; margin: 0; padding-top: 0; padding-bottom: 0; transform: translate3d(0, 110vh, 0); will-change: transform, opacity; }
+.hs_logo, .hero_logo { opacity: 0; will-change: transform, opacity; }
+.hs_logo > .w-embed, .hero_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
 .gp_page_img video { transform-origin: 50% 50%; will-change: transform; }
-.gp-loading .hs_text, .gp-loading .hs_logo { visibility: hidden; }
+.gp-loading .hs_text, .gp-loading .hs_logo, .gp-loading .hero_statement, .gp-loading .hero_logo { visibility: hidden; }

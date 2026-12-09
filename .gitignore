@@ -3,3 +3,4 @@ node_modules/
 .last-release.json
 .dev/
 .dev-*/
+scripts/lumos/fixtures/

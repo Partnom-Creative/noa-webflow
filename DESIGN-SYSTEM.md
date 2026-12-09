@@ -1,206 +1,181 @@
-# noa — Design System
+# noa: Design System (Lumos, adapted)
 
-The single source of truth for class names on the noa Webflow site.
+The single source of truth for class and variable names on the noa Webflow site.
 **Before creating any class, check this file. If the style you need is here, use that class. If it isn't, add it here first, then create it in Webflow.**
 
-Last updated: 2026-12-08
+We follow [Lumos](https://github.com/lumosframework/skill) by Timothy Ricks for **naming and structure**, adapted to the way noa is already designed. Nothing was changed visually when we switched: every rename was checked element by element against the live page before and after.
+
+Last updated: 2026-12-09 (switched to Lumos naming)
 
 ---
 
 ## 1. The rules
 
-1. **One look = one class.** Body text is always `body-md` (or `body-lg` / `body-sm`). Never `p-body`, `hs_body`, `cg_col_desc`, etc.
-2. **Typography classes only set type**: font family, size, line height, letter spacing, weight, text transform. Nothing else.
-3. **Type class first, layout as a combo.** Webflow only lets a second class sit on an element as a combo of the first. So an element is `heading-1` + combo `hero_title`, where the combo holds **only** layout (max-width, margin, position, white-space) and never font-size, line-height, font-family, weight or letter-spacing. If the section has no layout needs, use the type class alone. Section names stay in the combo so the site's JS can still find them (e.g. `.cg_label_text`).
-4. **Class ≠ tag.** The tag (`h1`–`h6`, `p`) is for SEO and structure; the class is for the look. One `h1` per page. A section title can be an `<h2>` with the class `heading-3` if that's the look you want.
-5. **Bolder version = combo class `is-emphasized`** (e.g. `body-md is-emphasized`). Never a new class.
-6. **Colour comes from variables**, never hex values. Default text colour is `font/primary`.
-7. **Naming:** typography and utility classes are lowercase with hyphens (`heading-1`, `body-md`). Section / component classes keep the existing pattern: a short prefix + underscore (`cg_`, `hs_`, `gp_`). States use `is-` (`is-expanded`, `is-emphasized`).
+1. **Component classes are `component_element`** with underscores: `nav_link`, `hero_title`, `cg_col_desc`. Hyphens only inside a multi-word part (`nav_ticker_label`, `hero_statement_text`). Max three underscores.
+2. **`_wrap` starts a component** (`nav_wrap`, `hero_wrap`, `cg_wrap`, `ec_wrap`, `fv_wrap`). The page's sections sit inside `page_main`.
+3. **Global styles are utilities with the `u-` prefix** (`u-text-style-h2`, `u-site-padding`). Section-specific styles are never utilities.
+4. **Combo classes are `is-*`** and always scoped to a component (`nav_ticker_fade is-right`, `hero_stage is-full-height`). State is `is-active` (plus the existing JS states, see section 7).
+5. **One look = one text style class.** Body text is always `u-text-style-main` (or `-large` / `-small`). The component class adds only layout (max-width, margin, position, white-space, colour), never font size, line height, family, weight or tracking.
+6. **Class ≠ tag.** The tag (`h1`–`h6`, `p`) is for SEO; the class is the look. One `h1` per page.
+7. **Values come from variables**, never hex or loose px, unless it's an edge case (section 6).
+8. **Edge cases are not Lumos.** If something doesn't fit the system, don't bend a Lumos class or variable to make it fit. Give it its own component class and note it in section 6.
+
+### Class order in Webflow
+
+Lumos writes the component class first (`hero_title u-text-style-h1`). Our existing elements have the text style first (`u-text-style-h1` + combo `hero_title`) because that's how they were built. Both produce the same CSS. **New elements use the Lumos order**: component class first, utility second.
 
 ---
 
-## 2. Typography scale
+## 2. Section structure
 
-Source: the Figma text styles (`noa-text-styles.js`), with one change decided on 2026-12-08: **only two font families**.
-- **Neue Haas Grotesk** for every title and all body text (Display cut for headings, Text cut for titles/body). Roobert is not used.
-- **Geist Mono** for eyebrows and labels. GT America Mono is not used.
+The edge-of-screen padding is **16px** (`--site--margin`). That is the noa rule, and it's kept. Rare exceptions (full-bleed media, the nav ticker) are edge cases.
 
-Eyebrows (the small uppercase line above a title) are `label-sm` / `label-md`.
-Sizes in px are desktop.
+For new sections:
 
-| Class | Figma style | Use for | Font | Weight (base / emph.) | Size / line height | Tracking |
+```
+section   [name]_wrap
+  div     [name]_contain  u-site-padding
+    div   [name]_layout
+```
+
+`u-site-padding` = `padding-left/right: var(--site--margin)` (16px). Vertical section spacing uses the `section-space/*` variables, on the `_wrap`.
+
+Lumos' own `u-section` / `u-container` (fluid widths, container queries, rem sizes) are **not used yet**: they would change how existing sections size. We'll add them only when a new section needs them, set to our values.
+
+---
+
+## 3. Typography (`u-text-style-*`)
+
+Two families only: **Neue Haas Grotesk** (Display cut for headings, Text cut for body) and **Geist Mono** (labels, eyebrows).
+Lumos names for the core scale; `title-*` and `label-*` are noa additions to the same utility family.
+Sizes are desktop; the headings shrink on tablet and mobile as built in Webflow.
+
+| Class | Was | Use for | Font | Weight | Size / line height | Tracking |
 |---|---|---|---|---|---|---|
-| `heading-1` | Display/Large | Hero statement, one per page | NHG Display | 400 / 500 | 96 / 96 | -4% (-0.04em) |
-| `heading-2` | Display/Medium | Big section statements | NHG Display | 400 / 500 | 64 / 68 | -4% |
-| `heading-3` | Display/Small | Section titles | NHG Display | 400 / 500 | 45 / 52 | -3% |
-| `heading-4` | Headline/Large | Sub-headlines, intro statements | NHG Display | 400 / 500 | 32 / 40 | -3% |
-| `heading-5` | Headline/Medium | Sub-headlines | NHG Display | 400 / 500 | 28 / 36 | -3% |
-| `heading-6` | Headline/Small | Small sub-headlines | NHG Display | 400 / 500 | 24 / 32 | -3% |
-| `title-lg` | Title/Large | Card and block titles | NHG Display | 400 / 500 | 22 / 28 | -1% |
-| `title-md` | Title/Medium | Card titles | NHG Text | 500 / 700 | 16 / 24 | 0 |
-| `title-sm` | Title/Small | Small card titles | NHG Text | 500 / 700 | 14 / 20 | 0 |
-| `body-lg` | Body/Large | Intro paragraphs, lead text | NHG Text | 400 / 500 | 16 / 24 | 0 |
-| `body-md` | Body/Medium | **Default body text** | NHG Text | 400 / 500 | 14 / 20 | 0 |
-| `body-sm` | Body/Small | Captions, fine print | NHG Text | 400 / 500 | 12 / 16 | 0 |
-| `label-lg` | Label/Large | Eyebrows, buttons | Geist Mono, UPPERCASE | 400 / 500 | 16 / 20 | +2% (0.02em) |
-| `label-md` | Label/Medium | Eyebrows, tags, data | Geist Mono, UPPERCASE | 400 / 500 | 14 / 20 | +2% |
-| `label-sm` | Label/Small | Meta, counters, small UI | Geist Mono, UPPERCASE | 400 / 500 | 12 / 16 | +2% |
+| `u-text-style-h1` | `heading-1` | Hero statement, one per page | NHG Display | 400 | 96 / 96 | -0.04em |
+| `u-text-style-h2` | `heading-2` | Big section statements | NHG Display | 400 | 64 / 68 | -0.04em |
+| `u-text-style-h3` | `heading-3` | Section titles | NHG Display | 400 | 45 / 52 | -0.03em |
+| `u-text-style-h4` | `heading-4` | Sub-headlines, intros | NHG Display | 400 | 32 / 40 | -0.03em |
+| `u-text-style-h5` | `heading-5` | Sub-headlines, quotes | NHG Display | 400 | 28 / 36 | -0.03em |
+| `u-text-style-h6` | `heading-6` | Small sub-headlines | NHG Display | 400 | 24 / 32 | -0.03em |
+| `u-text-style-title-large` | `title-lg` | Card and block titles | NHG Display | 400 | 22 / 1 | -0.01em |
+| `u-text-style-title-main` | `title-md` | Card titles | NHG Text | 500 | 16 / 24 | 0 |
+| `u-text-style-title-small` | `title-sm` | Small card titles | NHG Text | 500 | 14 / 20 | 0 |
+| `u-text-style-large` | `body-lg` | Lead text | NHG Text | 400 | 16 / 24 | 0 |
+| `u-text-style-main` | `body-md` | **Default body text** | NHG Text | 400 | 14 / 20 | 0 |
+| `u-text-style-small` | `body-sm` | Small mono captions (see note) | Geist Mono, UPPERCASE | 400 | 14 / 16 | 1px |
+| `u-text-style-label-large` | `label-lg` | Eyebrows, buttons | Geist Mono, UPPERCASE | 400 | 16 / 20 | 0.02em |
+| `u-text-style-label-main` | `label-md` | Eyebrows, tags | Geist Mono, UPPERCASE | 400 | 14 / 20 | 0.02em |
+| `u-text-style-label-small` | `label-sm` | Meta, counters | Geist Mono, UPPERCASE | 400 | 12 / 16 | 0.02em |
 
-Letter spacing follows Figma exactly, including -4% on `heading-1`/`heading-2` (confirmed 2026-12-08 after seeing it live). Don't loosen it per section.
+Bolder version: combo `is-emphasized` (e.g. `u-text-style-main is-emphasized`), never a new class.
 
-All type classes set `margin-top: 0; margin-bottom: 0` so spacing is controlled by the layout, using the spacing variables.
-
-### Responsive sizes (proposed, not yet in Figma)
-
-Only the display and headline sizes shrink. Body, title and label stay the same on every device.
-
-| Class | Desktop | Tablet (≤991) | Mobile (≤767) |
-|---|---|---|---|
-| `heading-1` | 96 / 96 | 72 / 72 | 48 / 52 |
-| `heading-2` | 64 / 68 | 52 / 56 | 40 / 44 |
-| `heading-3` | 45 / 52 | 40 / 46 | 32 / 38 |
-| `heading-4` | 32 / 40 | 28 / 36 | 26 / 32 |
-| `heading-5` | 28 / 36 | 26 / 32 | 24 / 30 |
-| `heading-6` | 24 / 32 | 22 / 30 | 20 / 28 |
+Note: `u-text-style-small` is currently styled as a mono caption (it was changed in Webflow and is used five times in the founders video section). It doesn't match the old plan of NHG Text 12/16. Kept as is so nothing moves; decide later whether it should become a label style.
 
 ### Fonts: CSS names
 
-Webflow classes must use the name the browser loads, never the Figma name.
-
-| Used for | CSS `font-family` | Loaded from | Weights loaded today |
-|---|---|---|---|
-| Headings (`heading-*`, `title-lg`) | `neue-haas-grotesk-display` | Adobe Fonts kit `rbu2tay` | 500 only. **Add Regular (400) to the kit**, otherwise 400 shows as 500 |
-| Titles and body (`title-md/sm`, `body-*`) | `neue-haas-grotesk-text` | Adobe Fonts kit `rbu2tay` | 400, 500, 700 |
-| Eyebrows and labels (`label-*`) | `Geist Mono` | Google Fonts (Webflow site settings) | 400. **Add 500** for `is-emphasized` labels |
-
-Never use: "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text Pro", "GT America Mono", Roobert, Arial, Helvetica Neue.
-
-### Base (`body` tag)
-
-The `body` tag should carry the `body-md` defaults (Neue Haas Grotesk Text Pro, 14/20, colour `font/primary`), so any unstyled text already looks right.
-Right now it is Arial, 1vw, #333 (Webflow default) and needs updating.
-
----
-
-## 3. Colour variables (Webflow collection "Colour")
-
-Use the semantic ones (`font/…`, `surface/…`) in classes. The raw palette is only referenced by them.
-
-**Text**
-
-| Variable | Value |
-|---|---|
-| `font/primary` | obsidian `#181c16` |
-| `font/secondary` | moss `#4c5746` |
-| `font/tertiary` | lichen `#7f8a79` |
-| `font/inverse` | neutral `#f9f9f3` |
-
-**Surfaces**
-
-| Variable | Value |
-|---|---|
-| `surface/page` | chalk `#f9faf7` |
-| `surface/neutral` | neutral `#f9f9f3` |
-| `surface/muted` | mist `#d5d9d3` |
-| `surface/accent` | signal `#dbe6d5` |
-| `surface/brand` | forest `#3f473a` |
-| `surface/inverse` | obsidian `#181c16` |
-
-**Palette:** neutral `#f9f9f3`, chalk `#f9faf7`, signal `#dbe6d5`, mist `#d5d9d3`, sage `#bdc6b8`, lichen `#7f8a79`, moss `#4c5746`, forest `#3f473a`, obsidian `#181c16`.
-
-In bundle CSS: `var(--_colour---font--primary)`, `var(--_colour---surface--page)`, etc.
-
----
-
-## 4. Spacing variables (Webflow collection "Spacing")
-
-| Name | px | | Name | px |
-|---|---|---|---|---|
-| `spacing/none` | 0 | | `spacing/xl` | 32 |
-| `spacing/3xs` | 2 | | `spacing/2xl` | 48 |
-| `spacing/2xs` | 4 | | `spacing/3xl` | 64 |
-| `spacing/xs` | 8 | | `spacing/4xl` | 96 |
-| `spacing/sm` | 12 | | `spacing/5xl` | 128 |
-| `spacing/md` | 16 | | `spacing/6xl` | 160 |
-| `spacing/lg` | 24 | | `spacing/7xl` | 200 |
-
-(Raw steps 20, 40, 80 also exist as `spacing/20`, `spacing/40`, `spacing/80`.)
-In bundle CSS: `var(--_spacing---spacing--md)`.
-
----
-
-## 5. Audit: what Webflow uses today (2026-12-08)
-
-The site has **one page (Home)**. Checked in the Designer (all styles and every text element) and on the live staging site (fonts the browser actually loaded).
-
-### 5a. Fonts: what visitors actually see
-
-The Adobe Fonts kit loads `neue-haas-grotesk-display` 500 and `neue-haas-grotesk-text` 400/500/700. Google Fonts loads `Geist Mono` 400. Nothing else.
-Classes that ask for the Figma names (`"Neue Haas Grotesk Display Pro"`, `"Neue Haas Grotesk Text Pro"`, `"GT America Mono"`) **don't match any loaded font**, so visitors get Arial / Courier New / the browser default. It probably looks right on your machine only because the fonts are installed locally.
-
-| Class | Asks for | Visitors get |
+| Used for | CSS `font-family` | Loaded from |
 |---|---|---|
-| `hero_title` (h1) | inherits "Neue Haas Grotesk Display Pro" from `hero_content` | browser default serif/sans |
-| `hero_meta_label`, `hero_meta_value` | same | same |
-| `hs_body` | "Neue Haas Grotesk Display Pro" | Arial → **fixed** |
-| `nav-link`, `nav-contact` | "Neue Haas Grotesk Text Pro" | Arial → **fixed: neue-haas-grotesk-text** |
-| `nav-ticker-label`, `cg_label`, `gp_count` | "GT America Mono" | Courier New → **fixed: Geist Mono** |
-| `cg_label_text` | Geist Mono (Webflow) / GT America Mono (bundle CSS wins) | Courier New |
-| `cg_col_lead`, `cg_col_desc` | nothing set | Arial, 1vw (~10px) from the `body` tag |
-| `h2_title`, `p-body` | `neue-haas-grotesk-display` | correct font, but asks for 400 and only 500 exists, so it shows 500 |
+| Headings, `title-large` | `neue-haas-grotesk-display` | Adobe Fonts kit `rbu2tay` (500 only; **add 400**) |
+| Body, `title-main/small` | `neue-haas-grotesk-text` | Adobe Fonts kit `rbu2tay` (400, 500, 700) |
+| Labels, `small` | `Geist Mono` | Google Fonts in Webflow site settings (400; **add 500**) |
 
-### 5b. Text classes in use, and what replaces them
-
-| Element (tag) | Class now | Type set now | Use instead | Keep on the old class |
-|---|---|---|---|---|
-| Hero title (h1) | `hero_title` | 96 / 1.05, 400, -1%; 72 / 56 / 44 on smaller screens | `heading-1` | max-width |
-| Hero meta label ×4 (p) | `hero_meta_label` | 18 / 1, white 60% | `body-lg` (decided) | colour |
-| Hero meta value ×4 (p) | `hero_meta_value` | 22 / 1 | `title-lg` | — |
-| Shrink-hero heading (h2) | `h2_title` | 48 / 1.05, 400; 34 on mobile | `heading-2` (decided) | max-width |
-| Shrink-hero body (p) | `hs_body` | 18 / 1.25, -1%; 14 on mobile | `body-lg` | max-width, margin-top |
-| Column labels ×8 (div) | `cg_label_text` | Geist Mono | `label-sm` | white-space |
-| Column lead ×4 (p) | `cg_col_lead` | nothing (hidden data) | `title-md` | margin |
-| Column desc ×4 (p) | `cg_col_desc` | nothing (hidden data) | `body-md` | margin |
-| A text block (div) | `p-body` | font only | `body-md` | — (delete `p-body`) |
-| Nav links ×5 (div) | `nav-link` | 14 / 1, NHG Text 400 | `body-md` | padding, flex, nowrap |
-| Nav contact (link) | `nav-contact` | 14 / 16.5, NHG Text 400 | `body-md` | padding, colours |
-| Nav ticker ×12 (div) | `nav-ticker-label` | 12 / 16, mono, uppercase, -0.28px | `label-sm` | nowrap |
-| Loader counter | `gp_count` | 120px mono | one-off, keep as is | everything |
-| Column gallery big headline (bundle CSS) | `cg_headline` | clamp(40–104px), 500, -3.5% | `heading-1 is-emphasized` | position, max-width |
-| Panel title / kicker / tagline (bundle CSS) | `cg_title`, `cg_kicker`, `cg_tagline` | clamp sizes | `heading-2` / `heading-6` / `body-lg` | layout |
-
-### 5c. Leftovers to delete (not on the page any more)
-
-`sphere-*` (13 classes from the old Slater hero), `hero-text`, `Body` (`.body` class, only sets the background; the `body` tag should do that).
-
-### 5d. Hard-coded colours to swap for variables
-
-`#181c16` → `font/primary` (in `h2_title`, `hs_body`, `hs_text`), `#141313` → `font/primary` (nav), `#f9faf7` → `surface/page` / `font/inverse` (`hero_content`), `#3F4A3C` → `colour/forest` (`gp_count`, close to `#3f473a`).
+Never use the Figma names ("Neue Haas Grotesk Display Pro", "GT America Mono", etc.): browsers don't have them.
 
 ---
 
-### 5e. Moved so far (2026-12-08, in the Designer, not yet published)
+## 4. Variables
 
-| Element | Now |
+### Site (Webflow "Base collection", so the CSS names have no prefix)
+
+| Variable | Value | CSS |
+|---|---|---|
+| `site/margin` | 16px | `var(--site--margin)` |
+
+### Spacing (collection "Spacing")
+
+Lumos steps, set to the values noa already used:
+
+| Variable | px | CSS | Was |
+|---|---|---|---|
+| `space/1` | 4 | `var(--_spacing---space--1)` | `spacing/2xs` |
+| `space/2` | 8 | `--_spacing---space--2` | `spacing/xs` |
+| `space/3` | 12 | `--_spacing---space--3` | `spacing/sm` |
+| `space/4` | 16 | `--_spacing---space--4` | `spacing/md` |
+| `space/5` | 24 | `--_spacing---space--5` | `spacing/lg` |
+| `space/6` | 32 | `--_spacing---space--6` | `spacing/xl` |
+| `space/7` | 48 | `--_spacing---space--7` | `spacing/2xl` |
+| `space/8` | 64 | `--_spacing---space--8` | `spacing/3xl` |
+| `section-space/none` | 0 | `--_spacing---section-space--none` | `spacing/none` |
+| `section-space/small` | 96 | `--_spacing---section-space--small` | `spacing/4xl` |
+| `section-space/main` | 128 | `--_spacing---section-space--main` | `spacing/5xl` |
+| `section-space/large` | 160 | `--_spacing---section-space--large` | `spacing/6xl` |
+
+**Edge-case steps (not Lumos):** the raw px variables `spacing/0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 200` stay as the palette the steps above point to. Use one directly only for an edge case (e.g. 2px hairlines, 20/40/80, 200). `spacing/3xs` (2) and `spacing/7xl` (200) are unused aliases.
+
+### Colour (collection "Colour"), noa's own, kept
+
+Lumos uses a "Theme" collection with modes (light/dark). noa has one theme, so we keep our semantic names:
+
+| Text | Value | | Surface | Value |
+|---|---|---|---|---|
+| `font/primary` | obsidian `#181c16` | | `surface/page` | chalk `#f9faf7` |
+| `font/secondary` | moss `#4c5746` | | `surface/neutral` | neutral `#f9f9f3` |
+| `font/tertiary` | lichen `#7f8a79` | | `surface/muted` | mist `#d5d9d3` |
+| `font/inverse` | neutral `#f9f9f3` | | `surface/accent` | signal `#dbe6d5` |
+| | | | `surface/brand` | forest `#3f473a` |
+| | | | `surface/inverse` | obsidian `#181c16` |
+
+Palette: neutral, chalk, signal, mist, sage, lichen, moss, forest, obsidian. In CSS: `var(--_colour---font--primary)`.
+If a dark section ever needs to flip colours, that's when to add a Lumos-style Theme collection.
+
+---
+
+## 5. Components on the home page
+
+| Component | Root | Notes |
+|---|---|---|
+| Page | `page_main` | wraps every section (was `all_sections`) |
+| Nav | `nav_wrap` | `nav_bar`, `nav_logo`, `nav_logo_img`, `nav_links`, `nav_link`, `nav_contact`; ticker: `nav_ticker_wrap` > `nav_ticker_track` > `nav_ticker_group` > `nav_ticker_item` (`nav_ticker_dot`, `nav_ticker_arrow`, `nav_ticker_label`); edge fades `nav_ticker_fade` (+ `is-right`) |
+| Hero | `hero_wrap` | `hero_stage` (+ `is-full-height`), `hero_overlay`, `hero_content`, `hero_title`, `hero_meta`, `hero_meta_item`, `hero_meta_label`, `hero_divider` (+ `is-spaced`), `hero_logo`, `hero_statement`, `hero_statement_title`, `hero_statement_text` |
+| Preloader | `gp_loader` | `gp_page`, `gp_page_img`, `gp_mark`, `gp_count`; JS adds `gp_digit`, `gp_strip`, `gp_cell` |
+| Column gallery | `cg_wrap` | all `cg_*` |
+| Portfolio carousel | `ec_wrap` | all `ec_*` |
+| Founders video | `fv_wrap` | all `fv_*` |
+
+`cg_`, `ec_`, `fv_` and `gp_` are short component names. They already follow `component_element`, and the bundle JS depends on them, so they stay.
+
+Renames done on 2026-12-09 are listed in `scripts/lumos/rename-map.json`.
+
+---
+
+## 6. Edge cases (outside Lumos on purpose)
+
+| What | Why |
 |---|---|
-| Hero title (h1) | `heading-1` + `hero_title` (max-width 6.2em) |
-| Hero meta labels ×4 | `body-lg` + `hero_meta_label` (colour white 60%) |
-| Hero meta values ×4 | `title-lg` |
-| Shrink-hero heading (h2) | `heading-2` + `h2_title` (max-width 8.7em) |
-| Shrink-hero body | `body-lg` + `hs_body` (max-width, margin-top) |
-| Old `p-body` text block | `body-md` |
-| Nav ticker labels ×12 | `label-sm` + `nav-ticker-label` (nowrap) |
-| Column labels ×7 | `label-sm` + `cg_label_text` (display, nowrap) |
-| `body` tag | NHG Text 14/20, colour `font/primary` |
-| `hero_content` | broken font name removed |
-| Portfolio Highlights (edge carousel, new) | `heading-2` + `ec_title`, `heading-6` + `ec_intro`, item name `heading-4` + `ec_name`, description `body-lg` + `ec_desc` (colour `font/secondary`), button `label-md` + `ec_btn` |
+| `u-site-padding` + `is-space-top` / `is-space-bottom` / `is-space-y` | The hero's 10em vertical padding (was `padding.top/bottom/global`). 10em isn't on the spacing scale. |
+| `nav_ticker_fade` | Fixed gradient colours, not variables |
+| `gp_count` | 120px mono counter, one-off size |
+| `hero_divider` | 0.5px white line at 45% opacity, `is-spaced` = 20px top margin |
+| `hs_wordmark` | Class inside an HTML embed in `hero_logo`; left as is |
+| Hard-coded hex | `#181c16` in `hero_statement`, `#3F4A3C` in `gp_blobs` (bundle CSS), `#141313` in nav: should become variables in a later pass |
 
-Not moved yet: `nav-link` / `nav-contact` (line-height 1 is what keeps the nav bar its height; moving to `body-md` 20px needs a visual check), `cg_col_lead` / `cg_col_desc` (hidden data the JS reads, no visible type).
-Bundle CSS: `src/pages/home/column-gallery.css` `--cg-mono` changed to Geist Mono locally (2026-12-08), **not released yet**. It still sets its own type on `.cg_label_text`, `.cg_headline`, `.cg_title`, etc. Moving those to the scale needs a later code change.
+---
 
-## 6. Decisions needed
+## 7. Code that depends on class names
 
-1. ~~Fonts~~ **Decided 2026-12-08:** Neue Haas Grotesk for titles and body, Geist Mono for eyebrows/labels. Still to do: add NHG Display Regular (400) to the Adobe kit and Geist Mono 500 in Webflow's Google Fonts settings.
-2. ~~`h2_title`~~ **Decided 2026-12-08:** `heading-2` (64px; was 48px).
-3. ~~`hero_meta_label`~~ **Decided 2026-12-08:** plain text, `body-lg` (16px; was 18px).
-4. **Responsive heading sizes** from section 2 are now built into the classes. `hero_title` used to go 96 → 72 → 56 → 44; `heading-1` now goes 96 → 72 → 48. Adjust if needed.
+The bundle (`src/pages/home/*`) finds sections by **data attributes** (`data-anm-*`, `data-fv-*`, `data-hero-*`), so most renames don't touch code. Exceptions:
+- `home.css` styles `nav_wrap`, `nav_ticker_track`, `hero_wrap`, `hero_stage`, `hero_statement`, `hero_logo`, `gp_*`.
+- `hero-shrink.js` falls back to `.hero_stage`.
+- `column-gallery`, `edge-carousel`, `founder-video` use their `cg_` / `ec_` / `fv_` names and state classes (`is-expanded`, `is-preview`, `is-ready`, `ec_ready`, `fv_is-playing`, `fv_ready`). Changing those means changing the JS in the same release.
+
+**Rename a class in Webflow only together with a bundle release that uses the new name.**
+
+---
+
+## 8. Still to do
+
+1. Add NHG Display 400 to the Adobe kit and Geist Mono 500 in Webflow.
+2. Swap the hard-coded hex values in section 6 for colour variables.
+3. Delete leftovers once confirmed unused: `sphere-*` (19 classes), `p-body`, `Body`, unused `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`.
+4. Decide what `u-text-style-small` should be (see section 3).
