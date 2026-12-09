@@ -1,0 +1,108 @@
+/* Portfolio hero: image sphere (see portfolio-hero.js).
+   The Webflow classes (pf_hero_*) hold the layout so the Designer shows it.
+   This file only holds what exists at runtime: the cards, captions, counter and cursor label the script builds,
+   and the hidden start state. */
+
+/* Hidden until the script reveals them, so nothing flashes before the intro. */
+[data-anm-portfolio-hero] [data-anm-pf-title],
+[data-anm-portfolio-hero] [data-anm-pf-caption] {
+  visibility: hidden;
+}
+
+[data-anm-portfolio-hero] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pf_hero_card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  cursor: inherit;
+  transform-origin: 0 0;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pf_hero_card:focus-visible {
+  outline: 2px solid var(--_colour---font--primary, #181c16);
+  outline-offset: 4px;
+}
+
+.pf_hero_card_img {
+  /* Scaled up so the rectangle inside the round image fills the card (see CROP_W / CROP_H in the JS). */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: calc(100% / var(--pf-crop-w, 1));
+  height: calc(100% / var(--pf-crop-h, 1));
+  max-width: none;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Title words rise out of a mask. */
+[data-anm-pf-title] .pf_hero_word_mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+[data-anm-pf-title] .pf_hero_word {
+  display: inline-block;
+}
+
+/* Caption copies made per card shown (the Designer one stays hidden as the template). */
+[data-anm-portfolio-hero] .pf_hero_caption.is-live {
+  visibility: visible;
+}
+
+.pf_hero_caption_mask {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* 001 -> 100 loading counter */
+.pf_hero_counter {
+  position: absolute;
+  left: 50%;
+  bottom: var(--_spacing---space--4, 16px);
+  z-index: 3;
+  overflow: hidden;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pf_hero_counter_num {
+  transform: translateY(100%);
+  font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+
+/* "Close" label that follows the cursor while a card is open */
+.pf_hero_cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.2;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform;
+}
