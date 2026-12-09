@@ -1,7 +1,7 @@
 // Edge Carousel: vanilla WebGL port of the Annnimate "Edge Carousel", driven by a Webflow CMS Collection List.
 // A row of round photos that never gets cut off at the screen edge: near each side the picture is bent so every
 // disc smears into the border as a streak with a blue rim, and grows back out of a streak on the other side.
-// The row drifts on its own (and a little with page scroll). There is no click or arrow control: hovering a disc
+// The row drifts on its own at a steady speed; page scroll doesn't move it. There is no click or arrow control: hovering a disc
 // (or tabbing to its button) eases the row to a stop and shows that item's description and button (the name always shows); leaving
 // it hides them and the row drifts on. Reduced motion: the row stays still.
 //
@@ -11,7 +11,6 @@
 //       data-anm-split="1"                strength of the blue rim at the outer end of each streak (0-2)
 //       data-anm-bump="0"                 how much larger the centre disc grows (0-0.6)
 //       data-anm-autoplay="60"            drift speed in px per second (0 = still; negative drifts the other way)
-//       data-anm-scroll-speed="0.9"       how far the row slides per pixel of page scroll (0-2)
 //       data-anm-rim="#2957ff"            colour of the rim
 //     [data-anm-ec-band]                  the row; the canvas is added here
 //       Collection List (Portfolio, Highlighted = on, sorted by Order)
@@ -154,7 +153,6 @@ export function createEdgeCarousel(container) {
   const split = clamp(toNumber(ds.anmSplit, 1), 0, 2);
   const bump = clamp(toNumber(ds.anmBump, 0), 0, 0.6);
   const autoplay = clamp(toNumber(ds.anmAutoplay, 60), -240, 240);
-  const scrollSpeed = clamp(toNumber(ds.anmScrollSpeed, 0.9), 0, 2);
   const rimColor = parseColor(ds.anmRim, [0.16, 0.34, 1.0]);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -166,7 +164,6 @@ export function createEdgeCarousel(container) {
   let drift = 0;                       // current drift speed (px/s), eases towards autoplay or 0
   let hovered = null;                  // slot under the pointer (or holding focus): the row waits for it
   let lastOffset = 0, speed = 0;
-  let lastScroll = window.scrollY;
   let dirty = true;
   let gl = null;
   let ro = null;
@@ -487,16 +484,6 @@ export function createEdgeCarousel(container) {
   }
 
   // --- 7. Event listeners ---
-  // Scrolling the page nudges the row too, except while an item is held open.
-  function handleScroll() {
-    const y = window.scrollY;
-    if (!hovered) {
-      offset += (y - lastScroll) * scrollSpeed;
-      dirty = true;
-    }
-    lastScroll = y;
-  }
-
   function handleContextLost(e) {
     e.preventDefault();
     container.classList.add('ec_nogl');
@@ -524,7 +511,6 @@ export function createEdgeCarousel(container) {
   layout();
   if (gl) render();
 
-  window.addEventListener('scroll', handleScroll, { passive: true });
   ro = new ResizeObserver(handleResize);
   ro.observe(band);
   io = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (inView) dirty = true; });
@@ -534,7 +520,6 @@ export function createEdgeCarousel(container) {
   // --- 9. Public API ---
   function kill() {
     gsap.ticker.remove(tick);
-    window.removeEventListener('scroll', handleScroll);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
     slots.forEach((s) => {
