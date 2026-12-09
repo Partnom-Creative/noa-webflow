@@ -179,6 +179,6 @@ Webflow gotcha: a base class and a combo class can share a name (e.g. `nav_ticke
 
 1. Add NHG Display 400 to the Adobe kit and Geist Mono 500 in Webflow.
 2. Swap the hard-coded hex values in section 6 for colour variables.
-3. Delete leftovers once confirmed unused: `sphere-*` (19 classes), `p-body`, `Body`, unused `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`, and the old base classes `h2_title` and `hs_body` (no longer on any element; their one live value, 14px statement text on mobile, moved to `hero_statement_text`).
+3. Leftovers: deleted 2026-12-09 (`p-body`, `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`, `h2_title`, `hs_body`). Still there: the 19 `sphere-*` classes, which Webflow refuses to delete because something still uses them (not the home page: probably a component or another page), and `Body`, which is on the `<body>` tag.
 5. Remove the old class names kept in `home.css` (`nav-wrapper`, `nav-ticker-track`, `hs_*`, `.hero`) and the `.hero` fallback in `hero-shrink.js` in the next release.
 4. Decide what `u-text-style-small` should be (see section 3).
