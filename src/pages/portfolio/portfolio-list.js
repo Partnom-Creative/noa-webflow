@@ -2,9 +2,8 @@
 // A vanilla port of Annnimate's Flip Filter (React + GSAP Flip):
 //   - Clicking a vertical flies every row/card to its new spot with Flip. The delay of each one comes from how far
 //     it travels, so the farthest move last. Rows that drop out of the filter just fade, fast.
-//   - One pill element moves between the filter buttons (and one between the view buttons), so the marker can't
-//     drift out of sync with the active state.
-//   - The result count rolls digit by digit. Hovering or focusing a filter previews its count.
+//   - One dark pill moves between the filter tabs, so the marker can't drift out of sync with the active state.
+//   - Tabs and the list / grid icons follow the Figma (Web Dev - Fund III, node 94:2379).
 //   - Grid <-> list is one set of items laid out twice in CSS. Only the image, name and stats morph; the row box
 //     itself takes its new shape instantly.
 //
@@ -12,7 +11,7 @@
 //
 // Markup lives in the Designer (Portfolio page):
 //   [data-anm-flip-filter]                 root (.pf_list_wrap). Optional: data-default-view="list" | "grid"
-//     [data-anm-ffg-bar]                     empty; the filters, result count and view toggle are built in here
+//     [data-anm-ffg-bar]                     empty; the filter tabs and the list / grid toggle are built in here
 //     [data-anm-ffg-cols]                    the Company / Info / Stats header (list view only)
 //     [data-anm-ffg-list]                    the Collection List's list (Portfolio, all items)
 //       [data-anm-ffg-item][data-category]   each item; data-category = the Vertical option
@@ -38,7 +37,6 @@ const FADE = 0.15;              // filtered-out items
 const ENTER_SCALE = 1.04;
 const ENTER_STAGGER = 0.025;
 const PILL_DUR = 0.32;
-const DIGIT_DUR = 0.35;
 const VIEW_DUR = DURATION * 2;  // every item morphs on the same clock
 const VIEW_STAGGER = 0.02;
 const VIEW_PROPS = 'borderRadius,fontSize,lineHeight,letterSpacing';
@@ -55,45 +53,11 @@ function ensureEases() {
 }
 
 const slug = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const pad = (n) => String(n).padStart(2, '0');
 
-// --- Rolling count (position from the digit, never a measured pixel offset) ---
-function buildDigit(ch) {
-  const wrap = document.createElement('span');
-  wrap.className = 'pf_list_digit';
-  const roller = document.createElement('span');
-  roller.className = 'pf_list_digit_roller';
-  for (let d = 0; d <= 9; d += 1) {
-    const s = document.createElement('span');
-    s.textContent = String(d);
-    roller.appendChild(s);
-  }
-  wrap.appendChild(roller);
-  wrap.dataset.digit = ch;
-  gsap.set(roller, { yPercent: -parseInt(ch, 10) * 10 });
-  return wrap;
-}
-
-function setCount(el, value) {
-  el.textContent = '';
-  String(value).split('').forEach((ch) => el.appendChild(buildDigit(ch)));
-}
-
-function rollCount(el, value) {
-  const digits = String(value).split('');
-  const cols = Array.from(el.querySelectorAll('.pf_list_digit'));
-  if (cols.length !== digits.length) { setCount(el, value); return; }
-  cols.forEach((col, i) => {
-    if (col.dataset.digit === digits[i]) return;
-    col.dataset.digit = digits[i];
-    gsap.to(col.firstChild, {
-      yPercent: -parseInt(digits[i], 10) * 10, duration: DIGIT_DUR, ease: EASE, overwrite: true,
-    });
-  });
-}
-
-const ICON_GRID = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.75" y="1.75" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9.25" y="1.75" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1.75" y="9.25" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9.25" y="9.25" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>';
-const ICON_LIST = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+// Icons as in Figma: three stacked bars (list) and a 2x2 of rounded squares (grid). Built from spans so CSS
+// sets their colour: obsidian when active, mist when not.
+const ICON_GRID = '<span class="pf_list_icon is-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>';
+const ICON_LIST = '<span class="pf_list_icon is-list" aria-hidden="true"><span></span><span></span><span></span></span>';
 
 function initOne(root) {
   if (root.dataset.ffgReady) return;
@@ -152,28 +116,17 @@ function initOne(root) {
     b.className = 'pf_list_filter';
     b.dataset.filter = f.key;
     b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<span class="pf_list_filter_label"></span><span class="pf_list_filter_count">${pad(countFor(f.key))}</span>`;
+    b.innerHTML = `<span class="pf_list_filter_label"></span><span class="pf_list_filter_count">${countFor(f.key)}</span>`;
     b.firstChild.textContent = f.label;
     group.appendChild(b);
     return b;
   });
 
-  const side = document.createElement('div');
-  side.className = 'pf_list_side';
-  const result = document.createElement('p');
-  result.className = 'pf_list_result';
-  result.setAttribute('aria-hidden', 'true');
-  result.innerHTML = '<span class="pf_list_result_num"></span><span class="pf_list_result_label">Companies</span>';
-  const countEl = result.firstChild;
-
   const view = document.createElement('div');
   view.className = 'pf_list_view';
   view.setAttribute('role', 'group');
   view.setAttribute('aria-label', 'View mode');
-  const viewPill = document.createElement('span');
-  viewPill.className = 'pf_list_view_pill';
-  viewPill.setAttribute('aria-hidden', 'true');
-  const viewBtns = [['grid', 'Grid view', ICON_GRID], ['list', 'List view', ICON_LIST]].map(([mode, label, icon]) => {
+  const viewBtns = [['list', 'List view', ICON_LIST], ['grid', 'Grid view', ICON_GRID]].map(([mode, label, icon]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pf_list_view_btn';
@@ -184,12 +137,11 @@ function initOne(root) {
     view.appendChild(b);
     return b;
   });
-  side.append(result, view);
 
   const status = document.createElement('p');
   status.className = 'pf_list_sr';
   status.setAttribute('aria-live', 'polite');
-  bar.append(group, side, status);
+  bar.append(group, view, status);
 
   // --- State ---
   let activeFilter = 'all';
@@ -216,11 +168,6 @@ function initOne(root) {
     Flip.from(state, { duration: PILL_DUR, ease: EASE, absolute: true });
   }
 
-  function renderCount(key, instant) {
-    const v = pad(countFor(key));
-    if (instant) setCount(countEl, v); else rollCount(countEl, v);
-  }
-
   // Delay = how far each item actually travels, so near-still items move first and the farthest last.
   function delaysByDistance(ds, oldRects) {
     const dist = new Map();
@@ -243,7 +190,6 @@ function initOne(root) {
     activeFilter = key;
     markActive(filterBtns, 'filter', key);
     flipPill(pill, filterBtns.find((b) => b.dataset.filter === key));
-    renderCount(key, instant);
     status.textContent = `Showing ${countFor(key)} of ${data.length} companies`;
 
     if (instant) {
@@ -282,7 +228,6 @@ function initOne(root) {
     if (mode === viewMode && !instant) return;
     viewMode = mode;
     markActive(viewBtns, 'view', mode);
-    flipPill(viewPill, viewBtns.find((b) => b.dataset.view === mode));
 
     const toGrid = mode === 'grid';
     if (instant) {
@@ -318,13 +263,6 @@ function initOne(root) {
 
   filterBtns.forEach((b) => {
     b.addEventListener('click', () => applyFilter(b.dataset.filter, reduce));
-    // Hover or focus previews how many the filter would show.
-    const preview = () => renderCount(b.dataset.filter);
-    const back = () => renderCount(activeFilter);
-    b.addEventListener('pointerenter', preview);
-    b.addEventListener('focus', preview);
-    b.addEventListener('pointerleave', back);
-    b.addEventListener('blur', back);
   });
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, reduce)));
 

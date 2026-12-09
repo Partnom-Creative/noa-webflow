@@ -5,7 +5,7 @@
 //   2. Ten cards pop onto a ring one by one (back.out) while the ring turns; the turn speeds up 7x.
 //   3. The ring cards collapse into a stack in the middle, growing as they go.
 //   4. All cards burst out of the stack onto a sphere (power3.out with a small overshoot).
-//   5. The sphere turns slowly on an axis tilted 23 degrees. Drag or scroll the wheel to turn it yourself
+//   5. The sphere turns slowly on an axis tilted 23 degrees. Drag to turn it yourself (the wheel scrolls the page and nudges it)
 //      (it then stops turning on its own, like the reference). The title words then rise in, left to right.
 // Hover a card: its name and round rise in under the sphere. Click a card: it grows to 70% of the hero
 // height in the middle while the others are pushed out and fade; a "Close" label follows the cursor.
@@ -667,9 +667,9 @@ export function createPortfolioHero(root) {
     showLabel(false);
   }
 
+  // The wheel scrolls the page as normal (the portfolio list sits below the hero); it only nudges the sphere.
   function onWheel(e) {
     if (intro || expanded) return;
-    e.preventDefault();
     velX += e.deltaY * S.wheelSpeed;
     interacted = true;
   }
@@ -695,7 +695,7 @@ export function createPortfolioHero(root) {
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   root.addEventListener('pointerleave', onLeave);
-  root.addEventListener('wheel', onWheel, { passive: false });
+  root.addEventListener('wheel', onWheel, { passive: true });
   root.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
   root.style.touchAction = 'none';
