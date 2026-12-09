@@ -496,7 +496,9 @@ export function createPortfolioHero(root) {
       return child;
     });
     root.appendChild(el);
-    return { el, parts };
+    // Each part rises back to its own opacity from the Designer (the round is dimmed to 30% by its class).
+    const targets = parts.map((p) => parseFloat(getComputedStyle(p).opacity) || 1);
+    return { el, parts, targets };
   }
 
   function showCaption(c) {
@@ -504,9 +506,10 @@ export function createPortfolioHero(root) {
     hideCaption();
     if (!c) return;
     captionFor = c;
-    captionCur = makeCaption(c);
-    gsap.fromTo(captionCur.parts, { yPercent: 100, opacity: 0 }, {
-      yPercent: 0, opacity: 1, duration: 0.9, ease: TEXT_EASE, stagger: 0.07,
+    const cap = makeCaption(c);
+    captionCur = cap;
+    gsap.fromTo(cap.parts, { yPercent: 100, opacity: 0 }, {
+      yPercent: 0, opacity: (i) => cap.targets[i], duration: 0.9, ease: TEXT_EASE, stagger: 0.07,
     });
   }
 
