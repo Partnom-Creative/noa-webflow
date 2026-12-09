@@ -12,11 +12,17 @@
 //       data-anm-bump="0"                 how much larger the centre disc grows (0-0.6)
 //       data-anm-autoplay="60"            drift speed in px per second (0 = still; negative drifts the other way)
 //       data-anm-rim="#2957ff"            colour of the rim
+//       data-anm-trail-reach="120"        px from a disc's edge where the cursor starts to pull it (0-400)
+//       data-anm-trail-move="40"          how far the cursor pulls a disc, px (0-150; 0 = no trail)
+//       data-anm-trail-layers="14"        copies in the motion trail (2-24)
 //     [data-anm-ec-band]                  the row; the canvas is added here
 //       Collection List (Portfolio, Highlighted = on, sorted by Order)
 //         [data-anm-ec-item] (each item)  .ec_name (Name), .ec_img (Cover Image), .ec_info (.ec_desc + .ec_btn)
 // Each item stays a real DOM element (links, alt text, focus); the script only lays them out along the row and
 // draws the photos with WebGL underneath. Without WebGL the DOM photos show as plain circles.
+// Motion trail (after Codrops Sketch 008 "Image Motion Trail (Circle)", MIT): when the mouse comes near a disc, the
+// disc leans towards it as a stack of copies that follow at different speeds, so it leaves a trail and settles back
+// when the mouse moves away. Drawn in WebGL, so the trail smears at the edges too. Mouse only; off under reduced motion.
 import { gsap, SplitText } from '../../lib/gsap-global.js';
 
 gsap.registerPlugin(SplitText);
@@ -41,10 +47,11 @@ const DISC_FRAG = `
 precision mediump float;
 uniform sampler2D uTex;
 uniform float uPx;
+uniform float uAlpha;
 varying vec2 vUv;
 void main() {
   vec2 c = vUv - 0.5;
-  float a = smoothstep(0.5, 0.5 - 1.5 / uPx, length(c));
+  float a = smoothstep(0.5, 0.5 - 1.5 / uPx, length(c)) * uAlpha;
   vec3 col = texture2D(uTex, vUv).rgb;
   gl_FragColor = vec4(col * a, a);
 }`;
@@ -154,6 +161,8 @@ export function createEdgeCarousel(container) {
   const bump = clamp(toNumber(ds.anmBump, 0), 0, 0.6);
   const autoplay = clamp(toNumber(ds.anmAutoplay, 60), -240, 240);
   const rimColor = parseColor(ds.anmRim, [0.16, 0.34, 1.0]);
+  const trail = {};
+  readTrail({ reach: toNumber(ds.anmTrailReach, 120), move: toNumber(ds.anmTrailMove, 40), layers: toNumber(ds.anmTrailLayers, 14) });
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- 3. State ---
@@ -169,8 +178,15 @@ export function createEdgeCarousel(container) {
   let ro = null;
   let io = null;
   let inView = true;
+  const pointer = { x: 0, y: 0, on: false }; // mouse position (viewport px) while it is over the page
 
   // --- 4. Helpers ---
+  function readTrail(o) {
+    if (o.reach !== undefined) trail.reach = clamp(+o.reach || 0, 0, 400);
+    if (o.move !== undefined) trail.move = clamp(+o.move || 0, 0, 150);
+    if (o.layers !== undefined) trail.layers = Math.round(clamp(+o.layers || 2, 2, 24));
+  }
+
   function wrap(v) {
     return ((v + ring / 2) % ring + ring) % ring - ring / 2;
   }
@@ -193,7 +209,8 @@ export function createEdgeCarousel(container) {
     const bandBox = band.getBoundingClientRect();
     const imgBox = img.getBoundingClientRect();
     discY = imgBox.top - bandBox.top + imgBox.height / 2;
-    canvasH = Math.round(disc * (1 + bump + CANVAS_PAD * 2));
+    // Room above and below for the bump and for the trail leaning out of the row.
+    canvasH = Math.round(disc * (1 + bump) + 2 * Math.max(disc * CANVAS_PAD, trail.move + 8));
     canvasTop = Math.round(discY - canvasH / 2);
     offset = lastOffset = at * step;
   }
@@ -215,7 +232,7 @@ export function createEdgeCarousel(container) {
 
   function makeSlot(el, index) {
     const img = el.querySelector('.ec_img') || el.querySelector('img');
-    const slot = { el, img, index, info: null };
+    const slot = { el, img, index, info: null, trail: null, moving: false };
     slot.onEnter = (e) => { if (e.pointerType === 'mouse') setHover(slot); };
     slot.onLeave = (e) => { if (e.pointerType === 'mouse' && hovered === slot) setHover(null); };
     slot.onFocusIn = () => setHover(slot);
@@ -436,11 +453,23 @@ export function createEdgeCarousel(container) {
     g.uniform1i(gl.disc.u.uTex, 0);
     slots.forEach((s) => {
       const tex = gl.textures[s.index];
-      if (!tex.ready || Math.abs(s.x) > w / 2 + s.size) return;
+      if (!tex.ready || Math.abs(s.x) > w / 2 + s.size + trail.move) return;
       g.bindTexture(g.TEXTURE_2D, tex.t);
-      g.uniform3f(gl.disc.u.uRect, (w / 2 + s.x) * dpr, (canvasH / 2) * dpr, s.size * dpr);
       g.uniform1f(gl.disc.u.uPx, s.size * dpr);
-      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      const cx = w / 2 + s.x, cy = canvasH / 2;
+      if (s.moving) {
+        // Slowest copy at the back and faintest, the fastest one on top at full strength (as in the sketch).
+        const n = s.trail.length;
+        s.trail.forEach((l, i) => {
+          g.uniform1f(gl.disc.u.uAlpha, i === n - 1 ? 1 : (i + 1) / n);
+          g.uniform3f(gl.disc.u.uRect, (cx + l.x) * dpr, (cy + l.y) * dpr, s.size * dpr);
+          g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        });
+      } else {
+        g.uniform1f(gl.disc.u.uAlpha, 1);
+        g.uniform3f(gl.disc.u.uRect, cx * dpr, cy * dpr, s.size * dpr);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      }
     });
     g.disable(g.BLEND);
     g.bindFramebuffer(g.FRAMEBUFFER, null);
@@ -460,6 +489,45 @@ export function createEdgeCarousel(container) {
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
   }
 
+  // Each disc's copies ease towards a point pulled out towards the mouse. The pull is full while the mouse is over
+  // the disc, fades out over `reach` px past its edge and is zero further away, so the copies settle back.
+  function updateTrails(dt) {
+    const n = trail.layers;
+    let live = !!gl && trail.move > 0 && !reduce.matches && pointer.on;
+    let px = 0, py = 0;
+    if (live) {
+      const r = gl.canvas.getBoundingClientRect();
+      px = pointer.x - r.left - w / 2;
+      py = pointer.y - r.top - canvasH / 2;
+      if (Math.abs(py) > canvasH / 2 + trail.reach + disc) live = false;
+    }
+    let any = false;
+    slots.forEach((s) => {
+      if (!s.trail || s.trail.length !== n) s.trail = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+      let tx = 0, ty = 0;
+      if (live && Math.abs(s.x) <= w / 2 + s.size) {
+        const dx = px - s.x, dy = py;
+        const rad = s.size / 2;
+        const t = clamp(1 - (Math.hypot(dx, dy) - rad) / Math.max(1, trail.reach), 0, 1);
+        const k = (trail.move / (rad + trail.reach)) * t * t * (3 - 2 * t);
+        tx = dx * k;
+        ty = dy * k;
+      }
+      let moving = false;
+      s.trail.forEach((l, i) => {
+        // Same spread of speeds as the sketch (0.05 for the back copy up to ~0.39 for the top one, per 60fps frame).
+        const amt = 1 - Math.pow(1 - (0.05 + 0.34 * i / (n - 1)), dt * 60);
+        l.x += (tx - l.x) * amt;
+        l.y += (ty - l.y) * amt;
+        if (Math.abs(l.x) > 0.1 || Math.abs(l.y) > 0.1) moving = true;
+        else if (!tx && !ty) { l.x = 0; l.y = 0; }
+      });
+      if (moving || s.moving) any = true;
+      s.moving = moving;
+    });
+    return any;
+  }
+
   function tick(time, deltaMs) {
     const dt = Math.min(0.05, Math.max(1 / 240, (deltaMs || 16) / 1000));
     // The drift eases to a stop on hover, off screen and under reduced motion, and back up after.
@@ -477,6 +545,7 @@ export function createEdgeCarousel(container) {
     speed += (v - speed) * Math.min(1, dt * 12);
     if (speed < 1) speed = 0;
     if (speed !== before) dirty = true;
+    if (inView && updateTrails(dt)) dirty = true;
     if (!dirty || !inView) return;
     dirty = false;
     layout();
@@ -488,6 +557,26 @@ export function createEdgeCarousel(container) {
     e.preventDefault();
     container.classList.add('ec_nogl');
     gl = null;
+  }
+
+  function handlePointerMove(e) {
+    if (e.pointerType !== 'mouse') return;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.on = true;
+  }
+
+  function handlePointerOut(e) {
+    if (!e.relatedTarget) pointer.on = false;
+  }
+
+  // Lets you try other trail settings live, e.g. edgeCarousels[0].setTrail({ reach: 80 }).
+  function setTrail(o) {
+    readTrail(o || {});
+    measure();
+    sizeGL();
+    dirty = true;
+    return { ...trail };
   }
 
   function handleResize() {
@@ -515,11 +604,15 @@ export function createEdgeCarousel(container) {
   ro.observe(band);
   io = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (inView) dirty = true; });
   io.observe(band);
+  window.addEventListener('pointermove', handlePointerMove, { passive: true });
+  document.addEventListener('pointerout', handlePointerOut);
   gsap.ticker.add(tick);
 
   // --- 9. Public API ---
   function kill() {
     gsap.ticker.remove(tick);
+    window.removeEventListener('pointermove', handlePointerMove);
+    document.removeEventListener('pointerout', handlePointerOut);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
     slots.forEach((s) => {
@@ -541,5 +634,5 @@ export function createEdgeCarousel(container) {
     container.classList.remove('ec_ready', 'ec_nogl');
   }
 
-  return { refresh: handleResize, kill };
+  return { refresh: handleResize, kill, setTrail, getTrail: () => ({ ...trail }) };
 }
