@@ -45,22 +45,22 @@ const STEP_DUR = 1.1;       // next/previous: how long the new photo takes to fi
 const WORD_STAGGER = 0.025;
 const CLOSE_SVG = '<svg class="cg_close_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
   '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-// Dotted arrow (client's SVG, colour kept as given)
+// Dotted arrow (client's SVG); dots take the pill's text colour (white)
 const PILL_ARROW_SVG = '<svg class="cg_pill_icon" width="25" height="24" viewBox="0 0 25 24" fill="none" aria-hidden="true">' +
-  '<circle cx="2.31023" cy="21.8234" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="21.9571" cy="21.8234" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="2.1762" cy="2.1762" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="5.79667" cy="18.3374" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="21.9571" cy="2.1762" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="21.9571" cy="16.9308" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="21.9571" cy="11.9997" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="21.9571" cy="7.10723" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="16.9841" cy="2.1762" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="16.2669" cy="7.8667" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="12.0102" cy="2.1762" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="12.7503" cy="11.3835" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="7.09319" cy="2.1762" r="2.1762" fill="#181C16"/>' +
-  '<circle cx="9.27311" cy="14.8606" r="2.1762" fill="#181C16"/>' +
+  '<circle cx="2.31023" cy="21.8234" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="21.9571" cy="21.8234" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="2.1762" cy="2.1762" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="5.79667" cy="18.3374" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="21.9571" cy="2.1762" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="21.9571" cy="16.9308" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="21.9571" cy="11.9997" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="21.9571" cy="7.10723" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="16.9841" cy="2.1762" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="16.2669" cy="7.8667" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="12.0102" cy="2.1762" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="12.7503" cy="11.3835" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="7.09319" cy="2.1762" r="2.1762" fill="currentColor"/>' +
+  '<circle cx="9.27311" cy="14.8606" r="2.1762" fill="currentColor"/>' +
   '</svg>';
 const CHEVRON_SVG = '<svg class="cg_nav_icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
   '<path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
