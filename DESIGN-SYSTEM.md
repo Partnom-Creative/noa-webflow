@@ -55,6 +55,7 @@ Sizes are desktop; the headings shrink on tablet and mobile as built in Webflow.
 | `u-text-style-h1` | `heading-1` | Hero statement, one per page | NHG Display | 400 | 96 / 96 | -0.04em |
 | `u-text-style-h2` | `heading-2` | Big section statements | NHG Display | 400 | 64 / 68 | -0.04em |
 | `u-text-style-h3` | `heading-3` | Section titles | NHG Display | 400 | 45 / 52 | -0.03em |
+| `u-text-style-display` | — | Hero heading halves ("Backing tech" / "that matters") | NHG Display | 400 | 36 / 1.15 (28 on mobile) | 0 |
 | `u-text-style-h4` | `heading-4` | Sub-headlines, intros | NHG Display | 400 | 32 / 40 | -0.03em |
 | `u-text-style-h5` | `heading-5` | Sub-headlines, quotes | NHG Display | 400 | 28 / 36 | -0.03em |
 | `u-text-style-h6` | `heading-6` | Small sub-headlines | NHG Display | 400 | 24 / 32 | -0.03em |
@@ -137,7 +138,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 |---|---|---|
 | Page | `page_main` | wraps every section (was `all_sections`) |
 | Nav | `nav_wrap` | `nav_bar`, `nav_logo`, `nav_logo_img`, `nav_links`, `nav_link`, `nav_contact`; ticker: `nav_ticker_wrap` > `nav_ticker_track` > `nav_ticker_group` > `nav_ticker_item` (`nav_ticker_dot`, `nav_ticker_arrow`, `nav_ticker_label`); edge fades `nav_ticker_fade` (+ `is-right`) |
-| Hero | `hero_wrap` | `hero_stage` (+ `is-full-height`), `hero_overlay`, `hero_content`, `hero_title`, `hero_meta`, `hero_meta_item`, `hero_meta_label`, `hero_divider` (+ `is-spaced`), `hero_logo`, `hero_statement`, `hero_statement_title`, `hero_statement_text` |
+| Hero | `hero_wrap` | `hero_stage` (+ `is-full-height`), `hero_overlay`, `hero_content`, `hero_heading` (h1, flex row; stacks on mobile), `hero_heading_part` (+ `is-end`), `hero_mark` (noa symbol centred between the halves), `hero_meta`, `hero_meta_item`, `hero_meta_label`, `hero_divider` (+ `is-spaced`), `hero_logo`, `hero_statement`, `hero_statement_title`, `hero_statement_text` |
 | Preloader | `gp_loader` | `gp_page`, `gp_page_img`, `gp_mark`, `gp_count`; JS adds `gp_digit`, `gp_strip`, `gp_cell` |
 | Column gallery | `cg_wrap` | all `cg_*` |
 | Portfolio carousel | `ec_wrap` | all `ec_*` |
