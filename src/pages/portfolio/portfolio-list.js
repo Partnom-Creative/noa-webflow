@@ -37,7 +37,7 @@ const STAGGER = 0.09;           // maximum spread across moving items, ordered b
 const FADE = 0.15;              // filtered-out items
 const ENTER_SCALE = 1.04;
 const ENTER_STAGGER = 0.025;
-const PILL_DUR = 0.5;
+const PILL_DUR = 0.45;
 const VIEW_OUT = 0.3;           // each row / cell lifting out
 const VIEW_OUT_STAGGER = 0.03;
 const VIEW_IN = 0.6;            // each row / cell coming in
@@ -163,8 +163,8 @@ function initOne(root) {
     });
   }
 
-  // The pill moves into the new tab; Flip animates the gap it crossed with an overshoot, while its inner blob
-  // squishes (wider and flatter) in flight and springs back, so it reads as something soft being flung across.
+  // The pill moves into the new tab; Flip animates the gap it crossed, while its inner blob squishes
+  // (wider and flatter) in flight and eases back to shape as it lands. No overshoot, no bounce.
   function flipPill(node, btn) {
     if (!btn || node.parentElement === btn) return;
     if (!node.parentElement || reduce) { btn.prepend(node); return; }
@@ -173,13 +173,13 @@ function initOne(root) {
     const state = Flip.getState(node);
     btn.prepend(node);
     const to = node.getBoundingClientRect();
-    Flip.from(state, { duration: PILL_DUR, ease: 'back.out(1.7)', absolute: true });
+    Flip.from(state, { duration: PILL_DUR, ease: EASE, absolute: true });
     // Squish harder the further it travels.
     const k = Math.min(1, Math.abs(to.left - from.left) / 320);
     gsap.killTweensOf(blob);
     gsap.timeline()
-      .to(blob, { scaleX: 1 + 0.14 * k, scaleY: 1 - 0.3 * k, duration: PILL_DUR * 0.32, ease: 'power2.out' })
-      .to(blob, { scaleX: 1, scaleY: 1, duration: PILL_DUR * 1.5, ease: 'elastic.out(1.1, 0.38)', clearProps: 'transform' });
+      .to(blob, { scaleX: 1 + 0.14 * k, scaleY: 1 - 0.3 * k, duration: PILL_DUR * 0.4, ease: 'power2.out' })
+      .to(blob, { scaleX: 1, scaleY: 1, duration: PILL_DUR * 0.6, ease: 'power2.inOut', clearProps: 'transform' });
   }
 
   // Delay = how far each item actually travels, so near-still items move first and the farthest last.
