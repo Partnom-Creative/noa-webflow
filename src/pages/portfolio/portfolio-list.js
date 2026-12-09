@@ -4,8 +4,8 @@
 //     it travels, so the farthest move last. Rows that drop out of the filter just fade, fast.
 //   - One dark pill moves between the filter tabs, so the marker can't drift out of sync with the active state.
 //   - Tabs and the list / grid icons follow the Figma (Web Dev - Fund III, node 94:2379).
-//   - Grid <-> list is one set of items laid out twice in CSS. The image morphs its size, the name moves and
-//     scales as one piece (a transform, so the text never re-wraps mid-flight), and the small text fades.
+//   - List <-> grid is one set of items laid out twice in CSS (rows, or a wall of logo cells). The switch is a
+//     staggered out / in, not a morph.
 //
 // Counts come from the CMS items on the page, so they always match what is published.
 //
@@ -16,7 +16,8 @@
 //     [data-anm-ffg-list]                    the Collection List's list (Portfolio, all items)
 //       [data-anm-ffg-item][data-category]   each item; data-category = the Vertical option
 //         a.pf_list_link                       Website link
-//           .pf_list_name, [data-anm-ffg-media] > img, .pf_list_desc, .pf_list_stats > .pf_list_stat (HQ, vertical, year)
+//           .pf_list_name, [data-anm-ffg-media] > img, .pf_list_desc, .pf_list_stats > .pf_list_stat (HQ, vertical, year),
+//           img.pf_list_logo (Logo field; only shown in the grid)
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 import { Flip as BundledFlip } from 'gsap/Flip';
 
@@ -37,10 +38,11 @@ const FADE = 0.15;              // filtered-out items
 const ENTER_SCALE = 1.04;
 const ENTER_STAGGER = 0.025;
 const PILL_DUR = 0.32;
-const VIEW_DUR = 0.8;           // every item morphs on the same clock
-const VIEW_STAGGER = 0.015;
-const VIEW_FADE = 0.14;         // small text fades out before the layout swaps
-const VIEW_EASE = 'annnimateInOut';
+const VIEW_OUT = 0.3;           // each row / cell lifting out
+const VIEW_OUT_STAGGER = 0.03;
+const VIEW_IN = 0.6;            // each row / cell coming in
+const VIEW_IN_STAGGER = 0.045;
+const VIEW_SHIFT = 24;
 
 let easesReady = false;
 function ensureEases() {
@@ -148,7 +150,6 @@ function initOne(root) {
   let activeFilter = 'all';
   let viewMode = root.dataset.defaultView === 'grid' ? 'grid' : 'list';
   let viewTl = null;
-  let viewOut = null;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const visible = (d) => !d.item.classList.contains(HIDDEN);
   const matches = (d, key) => key === 'all' || d.key === key;
@@ -226,64 +227,55 @@ function initOne(root) {
   }
 
   // Grid <-> list: the image, name and stats morph; the description fades (it only shows in the list).
+  // List <-> grid (Figma 94:2463: the grid is a wall of logo cells). Nothing morphs: what is on screen lifts and
+  // fades out one after another, the layout swaps, and the new rows / cells come in one by one.
   function setView(mode, instant) {
     if (mode === viewMode && !instant) return;
     viewMode = mode;
     markActive(viewBtns, 'view', mode);
 
-    const toGrid = mode === 'grid';
-    if (viewOut) { viewOut.kill(); viewOut = null; }
-    if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
+    if (viewTl) { viewTl.kill(); viewTl = null; }
+    const els = data.map((d) => d.item);
+    const head = root.querySelector('[data-anm-ffg-cols]');
+    const all = head ? [head, ...els] : els;
+    gsap.killTweensOf(all);
     if (instant) {
-      root.classList.toggle(GRID, toGrid);
+      root.classList.toggle(GRID, mode === 'grid');
+      gsap.set(all, { clearProps: 'opacity,transform' });
+      root.classList.remove(MORPH);
       return;
     }
 
-    const shown = data.filter(visible);
-    const head = root.querySelector('[data-anm-ffg-cols]');
-    // Small text (description, stats, column header) never morphs: it fades out, the layout swaps, it fades back.
-    const soft = [];
-    shown.forEach((d) => [d.desc, d.stats].forEach((p) => p && soft.push(p)));
-    if (head) soft.push(head);
-    const hard = [];
-    shown.forEach((d) => [d.media, d.name].forEach((p) => p && hard.push(p)));
-    gsap.killTweensOf([...soft, ...hard]);
-    gsap.set(hard, { clearProps: 'transform' });
+    const onScreen = () => data.filter(visible).map((d) => d.item).filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > -40 && r.top < window.innerHeight + 40;
+    });
     root.classList.add(MORPH);
-
-    viewOut = gsap.to(soft, {
-      opacity: 0, duration: VIEW_FADE, ease: 'power1.out', overwrite: true,
+    const leaving = onScreen();
+    const tl = gsap.timeline({
       onComplete: () => {
-        viewOut = null;
-        // The image morphs its real size (so its corners stay round). The name is moved and scaled as one piece
-        // with a transform: animating font-size re-lays out the text every frame, which is what made it jitter.
-        const mediaState = Flip.getState(shown.map((d) => d.media).filter(Boolean), { props: 'borderRadius' });
-        const nameState = Flip.getState(shown.map((d) => d.name).filter(Boolean));
-        root.classList.toggle(GRID, viewMode === 'grid');
-
-        const master = gsap.timeline({
-          onComplete: () => {
-            viewTl = null;
-            root.classList.remove(MORPH);
-            gsap.set([...soft, ...hard], { clearProps: 'opacity,transform,willChange' });
-          },
-        });
-        viewTl = master;
-        gsap.set(hard, { willChange: 'transform' });
-        master.add(Flip.from(mediaState, {
-          duration: VIEW_DUR, ease: VIEW_EASE, props: 'borderRadius', stagger: VIEW_STAGGER,
-        }), 0);
-        master.add(Flip.from(nameState, {
-          duration: VIEW_DUR, ease: VIEW_EASE, scale: true, stagger: VIEW_STAGGER,
-        }), 0);
-        shown.forEach((d, i) => {
-          const els = [d.desc, d.stats].filter(Boolean);
-          master.fromTo(els, { opacity: 0, y: 8 }, {
-            opacity: 1, y: 0, duration: VIEW_DUR * 0.6, ease: 'power2.out',
-          }, Math.min(i, 12) * VIEW_STAGGER + VIEW_DUR * 0.55);
-        });
-        if (head) master.fromTo(head, { opacity: 0 }, { opacity: 1, duration: VIEW_DUR * 0.6, ease: 'power2.out' }, VIEW_DUR * 0.4);
+        viewTl = null;
+        root.classList.remove(MORPH);
+        gsap.set(all, { clearProps: 'opacity,transform' });
       },
+    });
+    viewTl = tl;
+    if (head) tl.to(head, { opacity: 0, duration: VIEW_OUT, ease: 'power2.in' }, 0);
+    tl.to(leaving, {
+      opacity: 0, y: -VIEW_SHIFT, duration: VIEW_OUT, ease: 'power2.in',
+      stagger: { each: VIEW_OUT_STAGGER, from: 'start' },
+    }, 0);
+    tl.add(() => {
+      root.classList.toggle(GRID, viewMode === 'grid');
+      gsap.set(els, { clearProps: 'opacity,transform' });
+      const entering = onScreen();
+      gsap.set(entering, { opacity: 0, y: VIEW_SHIFT });
+      const tin = gsap.timeline();
+      tin.to(entering, {
+        opacity: 1, y: 0, duration: VIEW_IN, ease: 'power3.out', stagger: VIEW_IN_STAGGER,
+      }, 0);
+      if (head && viewMode !== 'grid') tin.to(head, { opacity: 1, duration: VIEW_IN, ease: 'power2.out' }, 0);
+      tl.add(tin);
     });
   }
 
@@ -297,7 +289,6 @@ function initOne(root) {
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (viewOut) { viewOut.progress(1); viewOut = null; }
       if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
       root.classList.remove(MORPH);
       data.forEach((d) => {

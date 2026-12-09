@@ -200,19 +200,6 @@
   scale: 1.06;
 }
 
-/* The name's box hugs its text, so the grid/list morph can scale it evenly (see setView). */
-.pf_list_name {
-  justify-self: start;
-  align-self: center;
-  width: fit-content;
-  max-width: 100%;
-  transform-origin: 0 0;
-}
-
-[data-anm-flip-filter].is-grid .pf_list_name {
-  align-self: flex-start;
-}
-
 /* Info: the short CMS line (two lines at most), 20px as in Figma. */
 .pf_list_desc {
   display: -webkit-box;
@@ -229,7 +216,7 @@
   }
 }
 
-/* --- Grid view --- */
+/* --- Grid view (Figma "Web Dev - Fund III", node 94:2463): a wall of logo cells --- */
 [data-anm-flip-filter].is-grid [data-anm-ffg-cols] {
   display: none;
 }
@@ -237,40 +224,44 @@
 [data-anm-flip-filter].is-grid [data-anm-ffg-list] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--_spacing---space--7) var(--_spacing---space--4);
+  gap: 0;
+  padding: 0 1px 1px 0;
+}
+
+/* Hairlines overlap by 1px so neighbouring cells share one line. */
+[data-anm-flip-filter].is-grid [data-anm-ffg-item] {
+  margin: 0 -1px -1px 0;
+  border: 1px solid rgba(213, 217, 211, 0.6);
+  aspect-ratio: 472.75 / 460;
 }
 
 [data-anm-flip-filter].is-grid .pf_list_link {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--_spacing---space--3);
-  padding: 0;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
   border-top: 0;
 }
 
-[data-anm-flip-filter].is-grid .pf_list_media {
-  order: -1;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  border-radius: 12px;
-}
-
-[data-anm-flip-filter].is-grid .pf_list_name {
-  font-size: 22px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-[data-anm-flip-filter].is-grid .pf_list_desc {
+[data-anm-flip-filter].is-grid .pf_list_name,
+[data-anm-flip-filter].is-grid .pf_list_media,
+[data-anm-flip-filter].is-grid .pf_list_desc,
+[data-anm-flip-filter].is-grid .pf_list_stats {
   display: none;
 }
 
-[data-anm-flip-filter].is-grid .pf_list_stats {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+[data-anm-flip-filter].is-grid .pf_list_logo {
+  display: block;
+  transition: opacity 0.3s ease;
+}
+
+[data-anm-flip-filter].is-grid [data-anm-ffg-list]:hover .pf_list_link[href] .pf_list_logo {
+  opacity: 0.4;
+}
+
+[data-anm-flip-filter].is-grid [data-anm-ffg-list] .pf_list_link[href]:hover .pf_list_logo {
+  opacity: 1;
 }
 
 @media screen and (max-width: 991px) {
@@ -282,6 +273,13 @@
 @media screen and (max-width: 767px) {
   [data-anm-flip-filter].is-grid [data-anm-ffg-list] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--_spacing---space--6) var(--_spacing---space--3);
+  }
+
+  [data-anm-flip-filter].is-grid .pf_list_link {
+    padding: 16px;
+  }
+
+  [data-anm-flip-filter].is-grid .pf_list_logo {
+    width: 80%;
   }
 }
