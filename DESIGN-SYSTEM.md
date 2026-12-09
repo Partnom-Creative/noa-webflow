@@ -144,6 +144,13 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Portfolio carousel | `ec_wrap` | all `ec_*` |
 | Founders video | `fv_wrap` | all `fv_*` |
 
+### Portfolio page
+
+| Component | Root | Notes |
+|---|---|---|
+| Portfolio hero | `pf_hero_wrap` | all `pf_hero_*`; image sphere, see `src/pages/portfolio/portfolio-hero.js` |
+| Portfolio list | `pf_list_wrap` | `pf_list_contain`, `pf_list_head`, `pf_list_eyebrow` (divider under it), `pf_list_top`, `pf_list_title`, `pf_list_intro`, `pf_list_bar` (filters + view toggle, built by JS), `pf_list_cols` (+ `pf_list_col`, `is-info`, `is-stats`), CMS list `pf_list_grid` > `pf_list_list` > `pf_list_item` > `pf_list_link` > `pf_list_name`, `pf_list_media` > `pf_list_img`, `pf_list_desc`, `pf_list_stats` > `pf_list_stat` (+ `is-dim`). Grid view, filter bar and hidden items live in `portfolio-list.css` (state classes `is-grid`, `is-ffg-hidden`, `is-morphing`, `is-active`). Filters come from the Portfolio **Vertical** field. |
+
 `cg_`, `ec_`, `fv_` and `gp_` are short component names. They already follow `component_element`, and the bundle JS depends on them, so they stay.
 
 Renames done on 2026-12-09 are listed in `scripts/lumos/rename-map.json`.

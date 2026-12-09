@@ -1,0 +1,259 @@
+/* Portfolio list (see portfolio-list.js).
+   The Webflow classes (pf_list_*) hold the list view so the Designer shows it.
+   This file holds what exists at runtime: the filter bar the script builds, the grid view, and hidden items. */
+
+/* --- Filter bar --- */
+.pf_list_bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--_spacing---space--4);
+}
+
+.pf_list_filters,
+.pf_list_view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--_spacing---space--1);
+}
+
+.pf_list_filter,
+.pf_list_view_btn {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid var(--_colour---surface--muted);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--_colour---font--primary);
+  font-family: neue-haas-grotesk-text, sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+  transition: color 0.32s cubic-bezier(0.7, 0, 0.16, 1), border-color 0.32s cubic-bezier(0.7, 0, 0.16, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pf_list_filter {
+  padding: 8px 18px;
+}
+
+.pf_list_filter_label,
+.pf_list_filter_count,
+.pf_list_view_btn svg {
+  position: relative;
+  z-index: 1;
+}
+
+.pf_list_filter_count {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  line-height: 16px;
+  opacity: 0.6;
+}
+
+.pf_list_filter.is-active,
+.pf_list_view_btn.is-active {
+  color: var(--_colour---font--inverse);
+  border-color: var(--_colour---surface--inverse);
+}
+
+.pf_list_filter:hover:not(.is-active),
+.pf_list_view_btn:hover:not(.is-active) {
+  border-color: var(--_colour---font--tertiary);
+}
+
+.pf_list_filter:focus-visible,
+.pf_list_view_btn:focus-visible {
+  outline: 2px solid var(--_colour---font--primary);
+  outline-offset: 2px;
+}
+
+/* One pill per group; the script moves it into the active button. */
+.pf_list_pill,
+.pf_list_view_pill {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--_colour---surface--inverse);
+  pointer-events: none;
+}
+
+.pf_list_side {
+  display: flex;
+  align-items: center;
+  gap: var(--_spacing---space--5);
+}
+
+.pf_list_view_btn {
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pf_list_view_btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pf_list_result {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-family: 'Geist Mono', monospace;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pf_list_result_num {
+  display: inline-flex;
+}
+
+.pf_list_result_label {
+  opacity: 0.6;
+}
+
+.pf_list_digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.pf_list_digit_roller {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.pf_list_digit_roller > span {
+  display: block;
+  height: 1em;
+}
+
+.pf_list_sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Items --- */
+[data-anm-ffg-item].is-ffg-hidden {
+  display: none;
+}
+
+[data-anm-flip-filter].is-morphing [data-anm-ffg-list] {
+  pointer-events: none;
+}
+
+.pf_list_stat.w-dyn-bind-empty {
+  display: none;
+}
+
+.pf_list_link:not([href]) {
+  cursor: default;
+}
+
+/* The CMS cover images are round (square files with transparent corners), like in the hero. The image is
+   drawn as a square 131% of the box's height, centred, so the box only ever shows the inside of the circle.
+   Works for the 50x61 list thumbnail and the 4:5 grid card. */
+.pf_list_img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 131%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  translate: -50% -50%;
+  transition: scale 0.6s cubic-bezier(0.3, 0.9, 0.1, 1);
+}
+
+.pf_list_link[href]:hover .pf_list_img {
+  scale: 1.06;
+}
+
+/* List view, tablet and down: name + image on top, description and stats below. */
+@media screen and (max-width: 991px) {
+  [data-anm-flip-filter]:not(.is-grid) .pf_list_desc,
+  [data-anm-flip-filter]:not(.is-grid) .pf_list_stats {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Grid view --- */
+[data-anm-flip-filter].is-grid [data-anm-ffg-cols] {
+  display: none;
+}
+
+[data-anm-flip-filter].is-grid [data-anm-ffg-list] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--_spacing---space--7) var(--_spacing---space--4);
+}
+
+[data-anm-flip-filter].is-grid .pf_list_link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--_spacing---space--3);
+  padding: 0;
+  border-top: 0;
+}
+
+[data-anm-flip-filter].is-grid .pf_list_media {
+  order: -1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+}
+
+[data-anm-flip-filter].is-grid .pf_list_name {
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+[data-anm-flip-filter].is-grid .pf_list_desc {
+  display: none;
+}
+
+[data-anm-flip-filter].is-grid .pf_list_stats {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+@media screen and (max-width: 991px) {
+  [data-anm-flip-filter].is-grid [data-anm-ffg-list] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 767px) {
+  [data-anm-flip-filter].is-grid [data-anm-ffg-list] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--_spacing---space--6) var(--_spacing---space--3);
+  }
+
+  .pf_list_side {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
