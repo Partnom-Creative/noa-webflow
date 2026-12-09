@@ -4,8 +4,8 @@
 //     it travels, so the farthest move last. Rows that drop out of the filter just fade, fast.
 //   - One dark pill moves between the filter tabs, so the marker can't drift out of sync with the active state.
 //   - Tabs and the list / grid icons follow the Figma (Web Dev - Fund III, node 94:2379).
-//   - Grid <-> list is one set of items laid out twice in CSS. Only the image, name and stats morph; the row box
-//     itself takes its new shape instantly.
+//   - Grid <-> list is one set of items laid out twice in CSS. The image morphs its size, the name moves and
+//     scales as one piece (a transform, so the text never re-wraps mid-flight), and the small text fades.
 //
 // Counts come from the CMS items on the page, so they always match what is published.
 //
@@ -37,9 +37,10 @@ const FADE = 0.15;              // filtered-out items
 const ENTER_SCALE = 1.04;
 const ENTER_STAGGER = 0.025;
 const PILL_DUR = 0.32;
-const VIEW_DUR = DURATION * 2;  // every item morphs on the same clock
-const VIEW_STAGGER = 0.02;
-const VIEW_PROPS = 'borderRadius,fontSize,lineHeight,letterSpacing';
+const VIEW_DUR = 0.8;           // every item morphs on the same clock
+const VIEW_STAGGER = 0.015;
+const VIEW_FADE = 0.14;         // small text fades out before the layout swaps
+const VIEW_EASE = 'annnimateInOut';
 
 let easesReady = false;
 function ensureEases() {
@@ -147,6 +148,7 @@ function initOne(root) {
   let activeFilter = 'all';
   let viewMode = root.dataset.defaultView === 'grid' ? 'grid' : 'list';
   let viewTl = null;
+  let viewOut = null;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const visible = (d) => !d.item.classList.contains(HIDDEN);
   const matches = (d, key) => key === 'all' || d.key === key;
@@ -230,35 +232,59 @@ function initOne(root) {
     markActive(viewBtns, 'view', mode);
 
     const toGrid = mode === 'grid';
+    if (viewOut) { viewOut.kill(); viewOut = null; }
+    if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
     if (instant) {
       root.classList.toggle(GRID, toGrid);
       return;
     }
 
     const shown = data.filter(visible);
-    if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
-    const parts = [];
-    shown.forEach((d) => [d.media, d.name, d.stats].forEach((p) => p && parts.push(p)));
-    gsap.killTweensOf(parts);
+    const head = root.querySelector('[data-anm-ffg-cols]');
+    // Small text (description, stats, column header) never morphs: it fades out, the layout swaps, it fades back.
+    const soft = [];
+    shown.forEach((d) => [d.desc, d.stats].forEach((p) => p && soft.push(p)));
+    if (head) soft.push(head);
+    const hard = [];
+    shown.forEach((d) => [d.media, d.name].forEach((p) => p && hard.push(p)));
+    gsap.killTweensOf([...soft, ...hard]);
+    gsap.set(hard, { clearProps: 'transform' });
     root.classList.add(MORPH);
 
-    const states = shown.map((d) => Flip.getState([d.media, d.name, d.stats].filter(Boolean), { props: VIEW_PROPS }));
-    root.classList.toggle(GRID, toGrid);
+    viewOut = gsap.to(soft, {
+      opacity: 0, duration: VIEW_FADE, ease: 'power1.out', overwrite: true,
+      onComplete: () => {
+        viewOut = null;
+        // The image morphs its real size (so its corners stay round). The name is moved and scaled as one piece
+        // with a transform: animating font-size re-lays out the text every frame, which is what made it jitter.
+        const mediaState = Flip.getState(shown.map((d) => d.media).filter(Boolean), { props: 'borderRadius' });
+        const nameState = Flip.getState(shown.map((d) => d.name).filter(Boolean));
+        root.classList.toggle(GRID, viewMode === 'grid');
 
-    const master = gsap.timeline({
-      onComplete: () => { viewTl = null; root.classList.remove(MORPH); },
+        const master = gsap.timeline({
+          onComplete: () => {
+            viewTl = null;
+            root.classList.remove(MORPH);
+            gsap.set([...soft, ...hard], { clearProps: 'opacity,transform,willChange' });
+          },
+        });
+        viewTl = master;
+        gsap.set(hard, { willChange: 'transform' });
+        master.add(Flip.from(mediaState, {
+          duration: VIEW_DUR, ease: VIEW_EASE, props: 'borderRadius', stagger: VIEW_STAGGER,
+        }), 0);
+        master.add(Flip.from(nameState, {
+          duration: VIEW_DUR, ease: VIEW_EASE, scale: true, stagger: VIEW_STAGGER,
+        }), 0);
+        shown.forEach((d, i) => {
+          const els = [d.desc, d.stats].filter(Boolean);
+          master.fromTo(els, { opacity: 0, y: 8 }, {
+            opacity: 1, y: 0, duration: VIEW_DUR * 0.6, ease: 'power2.out',
+          }, Math.min(i, 12) * VIEW_STAGGER + VIEW_DUR * 0.55);
+        });
+        if (head) master.fromTo(head, { opacity: 0 }, { opacity: 1, duration: VIEW_DUR * 0.6, ease: 'power2.out' }, VIEW_DUR * 0.4);
+      },
     });
-    viewTl = master;
-    shown.forEach((d, i) => {
-      master.add(Flip.from(states[i], { duration: VIEW_DUR, ease: EASE, props: VIEW_PROPS }), i * VIEW_STAGGER);
-      if (!toGrid && d.desc) {
-        master.fromTo(d.desc, { opacity: 0, y: 12 }, {
-          opacity: 1, y: 0, duration: VIEW_DUR, ease: EASE, clearProps: 'opacity,transform',
-        }, i * VIEW_STAGGER + VIEW_DUR * 0.35);
-      }
-    });
-    const head = root.querySelector('[data-anm-ffg-cols]');
-    if (head && !toGrid) master.fromTo(head, { opacity: 0 }, { opacity: 1, duration: VIEW_DUR, ease: EASE, clearProps: 'opacity' }, 0);
   }
 
   filterBtns.forEach((b) => {
@@ -271,6 +297,7 @@ function initOne(root) {
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (viewOut) { viewOut.progress(1); viewOut = null; }
       if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
       root.classList.remove(MORPH);
       data.forEach((d) => {

@@ -200,6 +200,19 @@
   scale: 1.06;
 }
 
+/* The name's box hugs its text, so the grid/list morph can scale it evenly (see setView). */
+.pf_list_name {
+  justify-self: start;
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  transform-origin: 0 0;
+}
+
+[data-anm-flip-filter].is-grid .pf_list_name {
+  align-self: flex-start;
+}
+
 /* Info: the short CMS line (two lines at most), 20px as in Figma. */
 .pf_list_desc {
   display: -webkit-box;
