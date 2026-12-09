@@ -37,7 +37,7 @@ const STAGGER = 0.09;           // maximum spread across moving items, ordered b
 const FADE = 0.15;              // filtered-out items
 const ENTER_SCALE = 1.04;
 const ENTER_STAGGER = 0.025;
-const PILL_DUR = 0.32;
+const PILL_DUR = 0.5;
 const VIEW_OUT = 0.3;           // each row / cell lifting out
 const VIEW_OUT_STAGGER = 0.03;
 const VIEW_IN = 0.6;            // each row / cell coming in
@@ -113,6 +113,7 @@ function initOne(root) {
   const pill = document.createElement('span');
   pill.className = 'pf_list_pill';
   pill.setAttribute('aria-hidden', 'true');
+  pill.innerHTML = '<span class="pf_list_pill_blob"></span>';
   const filterBtns = filters.map((f) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -162,13 +163,23 @@ function initOne(root) {
     });
   }
 
-  // The pill moves into the new button; Flip animates the gap it crossed.
+  // The pill moves into the new tab; Flip animates the gap it crossed with an overshoot, while its inner blob
+  // squishes (wider and flatter) in flight and springs back, so it reads as something soft being flung across.
   function flipPill(node, btn) {
     if (!btn || node.parentElement === btn) return;
-    if (!node.parentElement) { btn.prepend(node); return; }
+    if (!node.parentElement || reduce) { btn.prepend(node); return; }
+    const blob = node.firstChild;
+    const from = node.getBoundingClientRect();
     const state = Flip.getState(node);
     btn.prepend(node);
-    Flip.from(state, { duration: PILL_DUR, ease: EASE, absolute: true });
+    const to = node.getBoundingClientRect();
+    Flip.from(state, { duration: PILL_DUR, ease: 'back.out(1.7)', absolute: true });
+    // Squish harder the further it travels.
+    const k = Math.min(1, Math.abs(to.left - from.left) / 320);
+    gsap.killTweensOf(blob);
+    gsap.timeline()
+      .to(blob, { scaleX: 1 + 0.14 * k, scaleY: 1 - 0.3 * k, duration: PILL_DUR * 0.32, ease: 'power2.out' })
+      .to(blob, { scaleX: 1, scaleY: 1, duration: PILL_DUR * 1.5, ease: 'elastic.out(1.1, 0.38)', clearProps: 'transform' });
   }
 
   // Delay = how far each item actually travels, so near-still items move first and the farthest last.

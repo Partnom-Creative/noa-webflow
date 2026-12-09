@@ -76,14 +76,22 @@
   outline-offset: 2px;
 }
 
-/* One pill; the script moves it into the active tab. */
+/* One pill; the script moves it into the active tab. The blob inside is what is painted, so it can squish
+   without fighting the transforms that carry the pill across. */
 .pf_list_pill {
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background: #181c16;
   pointer-events: none;
+}
+
+.pf_list_pill_blob {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #181c16;
+  will-change: transform;
 }
 
 /* List / grid icons: no button chrome, obsidian when active, mist when not. */
