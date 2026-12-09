@@ -20,9 +20,7 @@
 //   data-hold           extra scroll the finished card stays put for (0-2, default 0.5)
 //   data-card-size      card size as a share of the screen height (0.15-0.6, default 0.28)
 //   data-card-radius    corner radius as a share of the card size (0-0.5, default 0.24)
-import { gsap } from '../../lib/gsap-global.js';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
+import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
 
 function num(v, f) { var n = parseFloat(v); return isNaN(n) ? f : n; }
 function clamp(a, b, v) { return Math.min(b, Math.max(a, v)); }

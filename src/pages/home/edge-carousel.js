@@ -18,8 +18,7 @@
 //     [data-anm-ec-prev] / [data-anm-ec-next]   arrow buttons
 // Each item stays a real DOM element (links, alt text, focus); the script only lays them out along the row and
 // draws the photos with WebGL underneath. Without WebGL the DOM photos show as plain circles.
-import { gsap } from '../../lib/gsap-global.js';
-import { SplitText } from 'gsap/SplitText';
+import { gsap, SplitText } from '../../lib/gsap-global.js';
 
 gsap.registerPlugin(SplitText);
 
