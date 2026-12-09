@@ -36,6 +36,8 @@ const S = {
   ringStep: 36,           // degrees between ring cards
   ringStagger: 0.1,
   ringFade: 1,
+  titleLead: 0.1,         // the title starts this long after the burst begins
+  titleGlide: 0.06,       // each title half starts this share of the screen width nearer the centre
   revealDelay: 1.5,       // the reference waits 2s for its preloader video; we have none, so a little less
   circleSpin: 0.5,        // ring turn, degrees per frame
   fastSpinDelay: 1.3,
@@ -378,12 +380,24 @@ export function createPortfolioHero(root) {
   }
 
   // --- 8. Intro ---
-  function revealTitle() {
-    if (!title) return;
+  // Runs as the cards burst out: the words rise in, left to right, while each half
+  // glides out from the centre towards its edge, riding the burst.
+  let titleShown = false;
+  function revealTitle(delay = 0) {
+    if (!title || titleShown) return;
+    titleShown = true;
     gsap.set(title, { visibility: 'visible' });
     if (!titleWords.length) return;
     if (reduce) { gsap.set(titleWords, { yPercent: 0, opacity: 1 }); return; }
-    gsap.to(titleWords, { yPercent: 0, opacity: 1, duration: 0.9, ease: TEXT_EASE, stagger: 0.07, delay: 0.5 });
+    gsap.to(titleWords, { yPercent: 0, opacity: 1, duration: 0.9, ease: TEXT_EASE, stagger: 0.07, delay });
+    const parts = Array.from(title.querySelectorAll('.pf_hero_title_part'));
+    parts.forEach((part, i) => {
+      const dir = i === 0 ? 1 : i === parts.length - 1 ? -1 : 0;
+      if (!dir) return;
+      gsap.fromTo(part, { x: () => dir * window.innerWidth * S.titleGlide }, {
+        x: 0, duration: S.explodeDuration + 0.4, ease: 'power3.out', delay, clearProps: 'transform',
+      });
+    });
   }
 
   function finishIntro() {
@@ -407,6 +421,7 @@ export function createPortfolioHero(root) {
       c.explode = 0;
     });
     exploding = true;
+    revealTitle(S.titleLead);
     let left = cards.length;
     cards.forEach((c) => {
       gsap.to(c, {
