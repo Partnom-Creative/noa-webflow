@@ -126,8 +126,9 @@ Lumos uses a "Theme" collection with modes (light/dark). noa has one theme, so w
 | `font/inverse` | neutral `#f9f9f3` | | `surface/accent` | signal `#dbe6d5` |
 | | | | `surface/brand` | forest `#3f473a` |
 | | | | `surface/inverse` | obsidian `#181c16` |
+| | | | `surface/card` | stone `#f2f2e8` (stat cards) |
 
-Palette: neutral, chalk, signal, mist, sage, lichen, moss, forest, obsidian. In CSS: `var(--_colour---font--primary)`.
+Palette: neutral, chalk, signal, mist, sage, lichen, moss, forest, obsidian, stone (added 2026-12-16 for the team stat cards). In CSS: `var(--_colour---font--primary)`.
 If a dark section ever needs to flip colours, that's when to add a Lumos-style Theme collection.
 
 ---
@@ -143,6 +144,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Column gallery | `cg_wrap` | all `cg_*` |
 | Portfolio carousel | `ec_wrap` | all `ec_*` |
 | Founders video | `fv_wrap` | all `fv_*` |
+| Team | `tm_wrap` | `tm_contain`, `tm_top`, `tm_title`, `tm_side`, `tm_intro`, `tm_btn` (+ `tm_btn_text`), `tm_band` > Team CMS list `tm_list` > `tm_item` > `tm_img`, `tm_meta` (`tm_name`, `tm_role`), `tm_nav` > `tm_arrow`, `tm_stats` > `tm_stat` (`tm_stat_num`, `tm_stat_label`, `tm_stat_desc`). Drag row, arrow/chevron icons and count-up in `team.js` / `team.css`. |
 
 ### Portfolio page
 

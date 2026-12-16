@@ -1,0 +1,23 @@
+/* Team section (team.js). Layout and type live in Webflow classes (tm_*); this file only adds
+   what the drag row needs and the icons (kept here so there is no embed code in Webflow). */
+[data-anm-team-band] { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
+[data-anm-team-band].is-dragging { cursor: grabbing; }
+[data-anm-team-band] .w-dyn-list { overflow: visible; }
+[data-anm-team-track] { width: max-content; padding: 0 var(--site--margin, 16px); will-change: transform; }
+[data-anm-team-track] img { pointer-events: none; -webkit-user-drag: none; }
+.tm_meta p, .tm_stat p, .tm_side p { margin: 0; }
+
+/* Chevron icons */
+.tm_btn::after,
+.tm_arrow::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-anm-team-prev]::before { transform: scaleX(-1); }
+.tm_arrow { border: 0; transition: opacity .3s ease; }
+.tm_arrow:disabled { opacity: .3; cursor: default; }

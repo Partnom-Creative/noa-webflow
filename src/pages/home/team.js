@@ -1,0 +1,168 @@
+// Home page only.
+// "The team behind noa": a row of portraits from the Team CMS collection that you drag or swipe
+// sideways, with prev / next buttons, plus stat cards whose numbers count up once on view.
+// Markup (built in the Designer):
+//   [data-anm-team]            section
+//   [data-anm-team-band]       the strip you drag (holds the Collection List)
+//   [data-anm-team-track]      the Collection List's list element (moves sideways)
+//   [data-order]               on each item, bound to the Order field (lower shows first)
+//   [data-anm-team-prev/next]  the arrow buttons
+//   [data-anm-count]           a stat number, e.g. "7 years", "$500m+" (counts the number part)
+// Motion is squish and stretch only: the glide ends with an ease-out, never a bounce.
+import { gsap, ScrollTrigger } from '../../lib/gsap-global.js';
+
+var reduced = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+
+function initRow(root) {
+  var band = root.querySelector('[data-anm-team-band]');
+  var track = root.querySelector('[data-anm-team-track]');
+  if (!band || !track) return;
+  var prev = root.querySelector('[data-anm-team-prev]');
+  var next = root.querySelector('[data-anm-team-next]');
+
+  // CMS sort by Order (the API can't set a Collection List sort, so it's done here).
+  var items = [].slice.call(track.children);
+  items.sort(function (a, b) {
+    return (parseFloat(a.getAttribute('data-order')) || 0) - (parseFloat(b.getAttribute('data-order')) || 0);
+  }).forEach(function (el) { track.appendChild(el); });
+
+  band.setAttribute('tabindex', '0');
+  band.setAttribute('role', 'region');
+  band.setAttribute('aria-roledescription', 'carousel');
+  band.setAttribute('aria-label', 'Team members, drag or use the arrow keys');
+
+  var x = 0, min = 0, glide = null;
+  var setX = gsap.quickSetter(track, 'x', 'px');
+
+  function measure() {
+    min = Math.min(0, band.clientWidth - track.scrollWidth);
+    x = clamp(x);
+    setX(x);
+    updateButtons();
+  }
+  function clamp(v) { return Math.max(min, Math.min(0, v)); }
+  function updateButtons() {
+    if (prev) prev.disabled = x >= -1;
+    if (next) next.disabled = x <= min + 1;
+  }
+  function step() {
+    var first = items[0];
+    if (!first) return band.clientWidth * 0.8;
+    var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return first.getBoundingClientRect().width + gap;
+  }
+  function moveTo(target, duration) {
+    target = clamp(target);
+    if (glide) glide.kill();
+    var o = { v: x };
+    glide = gsap.to(o, {
+      v: target,
+      duration: reduced() ? 0 : duration,
+      ease: 'power3.out',
+      onUpdate: function () { x = o.v; setX(x); updateButtons(); },
+    });
+  }
+  // Snap to the nearest card edge in the direction of travel, so a button press lands cleanly.
+  function page(dir) {
+    var s = step();
+    var idx = Math.round(-x / s) + dir;
+    moveTo(-idx * s, 0.8);
+  }
+
+  if (prev) prev.addEventListener('click', function () { page(-1); });
+  if (next) next.addEventListener('click', function () { page(1); });
+  band.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); page(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); page(-1); }
+  });
+
+  // Drag / swipe. touch-action: pan-y in CSS keeps vertical page scroll on phones.
+  var dragging = false, startX = 0, startPos = 0, lastX = 0, lastT = 0, vel = 0, moved = false;
+  var squish = { s: 0 };
+  function applySquish() {
+    // Stretch sideways and squash a touch vertically while moving fast.
+    gsap.set(items, { scaleX: 1 + squish.s, scaleY: 1 - squish.s * 0.5 });
+  }
+
+  band.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    dragging = true; moved = false;
+    startX = lastX = e.clientX; startPos = x; lastT = performance.now(); vel = 0;
+    if (glide) glide.kill();
+    band.setPointerCapture(e.pointerId);
+    band.classList.add('is-dragging');
+  });
+  band.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) moved = true;
+    x = clamp(startPos + dx);
+    setX(x);
+    var now = performance.now(), dt = Math.max(1, now - lastT);
+    vel = (e.clientX - lastX) / dt; // px per ms
+    lastX = e.clientX; lastT = now;
+    if (!reduced()) {
+      squish.s = Math.min(0.03, Math.abs(vel) * 0.012);
+      applySquish();
+    }
+    updateButtons();
+  });
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    band.classList.remove('is-dragging');
+    // Carry the throw a little further, then ease out to rest.
+    moveTo(x + vel * 260, 0.9);
+    gsap.to(squish, { s: 0, duration: 0.35, ease: 'power2.out', onUpdate: applySquish });
+  }
+  band.addEventListener('pointerup', end);
+  band.addEventListener('pointercancel', end);
+  // A drag shouldn't count as a click on anything inside.
+  band.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  gsap.set(items, { transformOrigin: '50% 50%' });
+  measure();
+  window.addEventListener('resize', measure);
+  [].forEach.call(track.querySelectorAll('img'), function (img) {
+    if (!img.complete) img.addEventListener('load', measure, { once: true });
+  });
+}
+
+function initCount(el) {
+  var text = el.textContent.trim();
+  var m = text.match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+  if (!m) return;
+  var prefix = m[1], raw = m[2], suffix = m[3];
+  var target = parseFloat(raw.replace(/,/g, ''));
+  var decimals = (raw.split('.')[1] || '').length;
+  var commas = raw.indexOf(',') > -1;
+  el.setAttribute('aria-label', text);
+  function fmt(v) {
+    var s = v.toFixed(decimals);
+    if (commas) s = Number(s).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return prefix + s + suffix;
+  }
+  if (reduced()) return;
+  el.textContent = fmt(0);
+  var o = { v: 0 };
+  ScrollTrigger.create({
+    trigger: el,
+    start: 'top 85%',
+    once: true,
+    onEnter: function () {
+      gsap.to(o, {
+        v: target,
+        duration: 1.6,
+        ease: 'power2.out',
+        onUpdate: function () { el.textContent = fmt(o.v); },
+        onComplete: function () { el.textContent = text; },
+      });
+    },
+  });
+}
+
+export function initTeam() {
+  if (!gsap) return;
+  [].forEach.call(document.querySelectorAll('[data-anm-team]'), initRow);
+  [].forEach.call(document.querySelectorAll('[data-anm-count]'), initCount);
+}
