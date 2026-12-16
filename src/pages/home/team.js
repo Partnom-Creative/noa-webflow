@@ -147,6 +147,7 @@ function initCount(el) {
   var o = { v: 0 };
   ScrollTrigger.create({
     trigger: el,
+    pinnedContainer: el.closest('[data-anm-team]'),
     start: 'top 85%',
     once: true,
     onEnter: function () {

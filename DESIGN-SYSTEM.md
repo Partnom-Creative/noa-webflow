@@ -144,7 +144,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Column gallery | `cg_wrap` | all `cg_*` |
 | Portfolio carousel | `ec_wrap` | all `ec_*` |
 | Founders video | `fv_wrap` | all `fv_*` |
-| Team | `tm_wrap` | `tm_contain`, `tm_top`, `tm_title`, `tm_side`, `tm_intro`, `tm_btn` (+ `tm_btn_text`), `tm_band` > Team CMS list `tm_list` > `tm_item` > `tm_img`, `tm_meta` (`tm_name`, `tm_role`), `tm_nav` > `tm_arrow`, `tm_stats` > `tm_stat` (`tm_stat_num`, `tm_stat_label`, `tm_stat_desc`). Drag row, arrow/chevron icons and count-up in `team.js` / `team.css`. |
+| Team | `tm_wrap` | `tm_contain`, `tm_top`, `tm_title`, `tm_side`, `tm_intro`, `tm_btn` (+ `tm_btn_text`), `tm_band` > Team CMS list `tm_list` > `tm_item` > `tm_img`, `tm_meta` (`tm_name`, `tm_role`), `tm_nav` > `tm_arrow`, `tm_stats` > `tm_stat` (`tm_stat_num`, `tm_stat_label`, `tm_stat_desc`). Drag row, arrow/chevron icons and count-up in `team.js` / `team.css`. Scroll intro (tablet and up): section pins, portraits ring the title and spin, then land in the row (`team-intro.js`). |
 
 ### Portfolio page
 
