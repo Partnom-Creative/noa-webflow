@@ -52,6 +52,9 @@ Sizes are desktop; the headings shrink on tablet and mobile as built in Webflow.
 
 | Class | Was | Use for | Font | Weight | Size / line height | Tracking |
 |---|---|---|---|---|---|---|
+| `u-text-style-display-xlarge` | — | Company name over the company hero | NHG Display | 400 | 160 / 1 (120 tablet, 80 mobile landscape, 60 mobile) | -0.02em |
+| `u-text-style-display-large` | — | Big link rows (company page "Why we invested" etc.) | NHG Display | 400 | 112 / 1 (84, 56, 40) | -0.02em |
+| `u-text-style-display-medium` | — | Names on image cards (Other Investments) | NHG Display | 400 | 48 / 1.1 (40, 32) | -0.01em |
 | `u-text-style-h1` | `heading-1` | Hero statement, one per page | NHG Display | 400 | 96 / 96 | -0.04em |
 | `u-text-style-h2` | `heading-2` | Big section statements | NHG Display | 400 | 64 / 68 | -0.04em |
 | `u-text-style-h3` | `heading-3` | Section titles | NHG Display | 400 | 45 / 52 | -0.03em |
@@ -60,6 +63,7 @@ Sizes are desktop; the headings shrink on tablet and mobile as built in Webflow.
 | `u-text-style-h5` | `heading-5` | Sub-headlines, quotes | NHG Display | 400 | 28 / 36 | -0.03em |
 | `u-text-style-h6` | `heading-6` | Small sub-headlines | NHG Display | 400 | 24 / 32 | -0.03em |
 | `u-text-style-title-large` | `title-lg` | Card and block titles | NHG Display | 400 | 22 / 1 | -0.01em |
+| `u-text-style-title-medium` | — | Small block titles ("Portfolio Info") | NHG Display | 400 | 20 / 1.2 | 0 |
 | `u-text-style-title-main` | `title-md` | Card titles | NHG Text | 500 | 16 / 24 | 0 |
 | `u-text-style-title-small` | `title-sm` | Small card titles | NHG Text | 500 | 14 / 20 | 0 |
 | `u-text-style-large` | `body-lg` | Lead text | NHG Text | 400 | 16 / 24 | 0 |
@@ -127,6 +131,7 @@ Lumos uses a "Theme" collection with modes (light/dark). noa has one theme, so w
 | | | | `surface/brand` | forest `#3f473a` |
 | | | | `surface/inverse` | obsidian `#181c16` |
 | | | | `surface/card` | stone `#f2f2e8` (stat cards) |
+| `border/subtle` | `rgba(0,0,0,0.14)` (info row rules) | | `border/strong` | `#8e8e8e` (big link row rules) |
 
 Palette: neutral, chalk, signal, mist, sage, lichen, moss, forest, obsidian, stone (added 2026-12-16 for the team stat cards). In CSS: `var(--_colour---font--primary)`.
 If a dark section ever needs to flip colours, that's when to add a Lumos-style Theme collection.
@@ -152,6 +157,15 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 |---|---|---|
 | Portfolio hero | `pf_hero_wrap` | all `pf_hero_*`; image sphere, see `src/pages/portfolio/portfolio-hero.js` |
 | Portfolio list | `pf_list_wrap` | `pf_list_contain`, `pf_list_head`, `pf_list_eyebrow` (divider under it), `pf_list_top`, `pf_list_title`, `pf_list_intro`, `pf_list_bar` (filters + view toggle, built by JS), `pf_list_cols` (+ `pf_list_col`, `is-info`, `is-stats`), CMS list `pf_list_grid` > `pf_list_list` > `pf_list_item` > `pf_list_link` > `pf_list_name`, `pf_list_media` > `pf_list_img`, `pf_list_desc` (bound to the short **Info** field), `pf_list_stats` > `pf_list_stat` (+ `is-dim`), `pf_list_logo` (Logo field, hidden in the list, the only thing shown in the grid). Grid view (a wall of logo cells), tabs and list/grid icons (`pf_list_filter`, `pf_list_pill`, `pf_list_view_btn`, `pf_list_icon`), filter bar and hidden items live in `portfolio-list.css` (state classes `is-grid`, `is-ffg-hidden`, `is-morphing`, `is-active`). Filters come from the Portfolio **Vertical** field. |
+
+### Company page (Portfolio CMS template, `/case-studies/<slug>`)
+
+| Component | Root | Notes |
+|---|---|---|
+| Company hero | `co_hero_wrap` | `co_hero_img` (Cover Image), `co_hero_overlay` (10% black), `co_hero_contain u-site-padding` > `co_hero_title u-text-style-display-xlarge` (Name, 80% opacity, at mid height). 100svh. |
+| Portfolio info + intro | `co_info_wrap` | `co_info_contain u-site-padding` > `co_info_layout` (1fr / 2fr grid, one column from tablet) > `co_info_main` (right column) > `co_info_card` (`co_info_title u-text-style-title-medium`, `co_info_list` > `co_info_row` > `co_info_label` + `co_info_value` / `co_info_link` (`co_info_link_text`, `co_info_icon`); sector row `co_info_sector` holds Sector + `co_info_vertical`), then `co_intro` > `co_intro_text u-text-style-h2` (`co_intro_img` inline image + `co_intro_copy` Intro), `co_intro_thesis u-text-style-display` (40%), hidden `co_intro_fallback` (Description, used when Intro is empty). |
+| Story rows | `co_stories_wrap` | `co_stories_layout` > `co_stories_media` > `co_stories_frame` (photo, desktop only) + `co_stories_list`. Rows `co_row` (`co_row_title u-text-style-display-large`, `co_row_arrow`) and photos `co_stories_photo` are built by `company.js` / styled in `company.css` from the hidden Stories list `co_stories_src` (`co_story_src`). |
+| Other Investments | `co_more_wrap` | `co_more_head` (`co_more_title u-text-style-large`, `co_more_line` sage rule), Portfolio CMS list `co_more_list` (2-col grid, 1 col on mobile) > `co_more_item` (hidden; the script shows the next two by Order) > `co_more_card` > `co_more_img`, `co_more_name u-text-style-display-medium` (white, screen blend), `co_more_slug` (hidden). |
 
 `cg_`, `ec_`, `fv_` and `gp_` are short component names. They already follow `component_element`, and the bundle JS depends on them, so they stay.
 

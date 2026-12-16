@@ -7,4 +7,5 @@
 export default {
   '/': 'home',
   '/portfolio': 'portfolio',
+  '/case-studies/*': 'company',
 };

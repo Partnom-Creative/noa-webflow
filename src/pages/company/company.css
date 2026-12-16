@@ -1,0 +1,80 @@
+/* Company profile (see company.js).
+   The Webflow classes (co_*) hold the page layout so the Designer shows it.
+   This file holds what exists at runtime: the story rows and photos the script builds, and the picked cards. */
+
+/* --- Story rows (Figma node 94:3103): 112px title, dotted arrow, 56px padding, 1px rule above --- */
+.co_row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--_spacing---space--5);
+  padding: 56px var(--site--margin) 56px 0;
+  border-top: 1px solid var(--_colour---border--strong);
+  color: #000;
+  text-decoration: none;
+  opacity: 0.2;
+  transition: opacity 0.4s cubic-bezier(0.7, 0, 0.16, 1);
+}
+
+.co_row.is-active,
+.co_row:focus-visible {
+  opacity: 1;
+}
+
+.co_row_arrow {
+  flex-shrink: 0;
+  width: 62px;
+  height: 62px;
+}
+
+/* --- Left photo: stacked, the script fades / stretches the active one in --- */
+.co_stories_photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.co_stories_photo.is-active {
+  opacity: 1;
+}
+
+/* --- Other Investments: the two picked cards --- */
+.co_more_item.is-shown {
+  display: block;
+}
+
+@media screen and (max-width: 991px) {
+  /* No hover photo on tablet and below, so every row reads at full strength. */
+  .co_row {
+    padding-top: 40px;
+    padding-bottom: 40px;
+    opacity: 1;
+  }
+
+  .co_row_arrow {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .co_row {
+    padding-top: 28px;
+    padding-bottom: 28px;
+    padding-right: 0;
+  }
+
+  .co_row_arrow {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (hover: none) {
+  .co_row {
+    opacity: 1;
+  }
+}
