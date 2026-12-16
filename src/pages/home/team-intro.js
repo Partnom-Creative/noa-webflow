@@ -1,7 +1,7 @@
 // Home page only. Scroll intro for the team section (team.js builds the carousel it ends in).
 // The section pins; the team portraits sit upright in a ring and turn as you scroll, then fly
-// into their slots in the carousel row, last (rightmost) first and first last, one after the
-// other so no two are in the air together over the same spot. No text shows during the ring:
+// into their slots in the carousel row in one smooth go, rightmost first and the first slot
+// last, with a short overlap between them. No text shows during the ring:
 // once every portrait has landed, the title, intro, button, names and arrows stagger in.
 // Scrubbed, so it runs backwards on scroll up. Tablet and up only: phones and reduced motion get the carousel straight away.
 // Landing works like Flip: each portrait's real slot is measured, and the image is moved there
@@ -10,13 +10,11 @@
 import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
 
 var MEDIA = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
-var PIN_LENGTH = '+=300%';   // scroll distance the pin lasts
+var PIN_LENGTH = '+=160%';   // scroll distance the pin lasts
 var SCRUB = 0.6;
-var SPIN_END = 0.3;          // share of the scroll spent only turning
-var SPIN_DEG = 180;          // the ring turns at least this far before the first portrait leaves
-// One portrait in the air at a time: each leaves the ring as the one before it lands.
-var LAND_EACH = (0.96 - 0.3) / 8; // share of the scroll one portrait's flight takes
-var LAND_STAGGER = LAND_EACH;
+var SPIN_END = 0.55;         // share of the scroll spent only turning
+var SPIN_DEG = 200;          // how far the ring turns over the whole intro
+var LAND_STAGGER = 0.025;    // delay between portraits leaving the ring (share of the scroll)
 var REVEAL_AT = 0.97;        // text comes in once the scroll passes this (all portraits landed)
 var RING_H = 0.2;            // portrait height in the ring, share of the screen height
 var EDGE = 24;
@@ -26,8 +24,6 @@ var FLEX_FULL = 240;         // degrees per second that give the full stretch
 
 var clamp01 = gsap.utils.clamp(0, 1);
 var inOut = gsap.parseEase('power2.inOut');
-var moveEase = gsap.parseEase('sine.inOut');
-var growEase = gsap.parseEase('power4.inOut');
 
 function initOne(root) {
   var track = root.querySelector('[data-anm-team-track]');
@@ -81,39 +77,9 @@ function initOne(root) {
       var hR = vh * RING_H;
       var half = Math.min((vh - TOP_SAFE) / 2 - hR / 2, vw / 2 - hR * ratio / 2) - EDGE;
       geo = { cx: vw / 2, cy: TOP_SAFE + (vh - TOP_SAFE) / 2, radius: half, hR: hR, slots: slots };
-      planSpin();
     }
 
-    // Before each portrait leaves, the ring turns to put it at the ring point nearest its own
-    // slot, so its flight is a short hop that never crosses a portrait already in the row.
-    // spins[o] is the ring angle at the moment the o-th portrait (rightmost first) leaves.
-    function planSpin() {
-      var n = imgs.length, spins = [], prev = null;
-      for (var o = 0; o < n; o++) {
-        var i = n - 1 - o, sl = geo.slots[i];
-        var dx = sl.x + sl.w / 2 - geo.cx, dy = sl.y + sl.h / 2 - geo.cy;
-        var want = Math.atan2(dx, -dy) * 180 / Math.PI - (360 * i) / n;
-        if (prev === null) {
-          // first departure: arrive after a good spin of at least SPIN_DEG
-          want = ((want % 360) + 360) % 360;
-          while (want < SPIN_DEG) want += 360;
-        } else {
-          var d = ((((want - prev) % 360) + 540) % 360) - 180; // shortest way round
-          want = prev + d;
-        }
-        spins.push(want);
-        prev = want;
-      }
-      geo.spins = spins;
-    }
-
-    function angleAt(p) {
-      var sp = geo.spins, n = sp.length;
-      if (p <= SPIN_END) return sp[0] * inOut(p / SPIN_END);
-      var k = (p - SPIN_END) / LAND_EACH, o = Math.min(n - 1, Math.floor(k));
-      if (o >= n - 1) return sp[n - 1];
-      return sp[o] + (sp[o + 1] - sp[o]) * inOut(clamp01(k - o));
-    }
+    function angleAt(p) { return SPIN_DEG * inOut(p); }
 
     function render() {
       if (!geo) return;
@@ -124,21 +90,19 @@ function initOne(root) {
         var s = geo.slots[i];
         var ringScale = geo.hR / s.h;
         var order = n - 1 - i; // rightmost slot leaves the ring first, first slot last
-        var raw = clamp01((p - SPIN_END - order * LAND_STAGGER) / LAND_EACH);
+        var each = 1 - SPIN_END - (n - 1) * LAND_STAGGER - 0.08; // all landed a little before the end
+        var raw = clamp01((p - SPIN_END - order * LAND_STAGGER) / each);
         var t = inOut(raw);
-        var tPos = moveEase(raw);   // moves out ahead of growing, so it clears its neighbour sooner
-        var tSize = growEase(raw);
-        // once it has left, its flight starts from where the ring put it, not where the ring is now
-        var a = ((360 * i) / n + (raw > 0 ? geo.spins[order] : angle)) * Math.PI / 180;
-        // landed portraits on top, the one in the air under them, the ring under both
-        items[i].style.zIndex = raw >= 1 ? 3 : raw > 0 ? 2 : 1;
+        var a = ((360 * i) / n + angle) * Math.PI / 180;
+        // portraits on their way to the row stay above the ones still circling
+        items[i].style.zIndex = raw > 0 ? 2 : 1;
         var f = flex * (1 - t);
-        var sx = gsap.utils.interpolate(ringScale, 1, tSize) * (1 + f);
-        var sy = gsap.utils.interpolate(ringScale, 1, tSize) * (1 - f * 0.5);
+        var sx = gsap.utils.interpolate(ringScale, 1, t) * (1 + f);
+        var sy = gsap.utils.interpolate(ringScale, 1, t) * (1 - f * 0.5);
         // ring spot (centre of the portrait) and its slot in the row, both in section coordinates
         var rx = geo.cx + geo.radius * Math.sin(a), ry = geo.cy - geo.radius * Math.cos(a);
         var lx = s.x + tx + s.w / 2, ly = s.y + s.h / 2;
-        var mx = gsap.utils.interpolate(rx, lx, tPos), my = gsap.utils.interpolate(ry, ly, tPos);
+        var mx = gsap.utils.interpolate(rx, lx, t), my = gsap.utils.interpolate(ry, ly, t);
         gsap.set(img, {
           x: mx - s.w * sx / 2 - s.x, y: my - s.h * sy / 2 - s.y,
           scaleX: sx, scaleY: sy, transformOrigin: '0 0', force3D: true,
