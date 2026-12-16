@@ -44,3 +44,8 @@
 .hs_logo > .w-embed, .hero_logo > .w-embed, .hs_wordmark { display: block; width: 100%; height: auto; }
 .gp_page_img video { transform-origin: 50% 50%; will-change: transform; }
 .gp-loading .hs_text, .gp-loading .hs_logo, .gp-loading .hero_statement, .gp-loading .hero_logo { visibility: hidden; }
+
+/* Scroll text fill (text-fill.js): keep split words/letters inline so wrapping, tracking
+   and kerning stay as they are in the Designer. Only their colour changes. */
+[data-anm-text-fill] .tf_word,
+[data-anm-text-fill] .tf_char { display: inline !important; position: static !important; }
