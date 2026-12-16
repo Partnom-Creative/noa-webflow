@@ -1,6 +1,7 @@
 // Company profile (Portfolio CMS template, /case-studies/<slug>). Figma "Web Dev - Fund III", node 94:3103.
 //
 // Markup lives in the Designer (Portfolio Template page):
+//   .co_hero_img / .co_more_img      pairs: Hero Image, then Cover Image as the fallback
 //   .co_info_*                       Portfolio Info rows, bound to the company's fields
 //     [data-co-website] > [data-co-website-text]   website link; the text is cleaned to "span.io"
 //     [data-co-sector], [data-co-vertical]          shown as "Energy & grid · The Infrastructure"
@@ -43,6 +44,15 @@ function ease() {
     easeReady = true;
   }
   return easeReady ? 'annnimateInOut' : 'power2.inOut';
+}
+
+// Hero Image, else the round Cover Image: drop whichever image is not used so it never downloads.
+function pickImages() {
+  $$('.co_hero_img + .co_hero_img, .co_more_img + .co_more_img').forEach((fallback) => {
+    const main = fallback.previousElementSibling;
+    const hasMain = main && !main.classList.contains('w-dyn-bind-empty') && main.getAttribute('src');
+    (hasMain ? fallback : main)?.remove();
+  });
 }
 
 function initInfo() {
@@ -186,6 +196,7 @@ function initMore() {
 
 export function initCompany() {
   if (!$('.co_info_wrap') && !$('[data-co-stories-list]')) return;
+  pickImages();
   initInfo();
   initStories();
   initMore();

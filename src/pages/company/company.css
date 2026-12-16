@@ -2,6 +2,14 @@
    The Webflow classes (co_*) hold the page layout so the Designer shows it.
    This file holds what exists at runtime: the story rows and photos the script builds, and the picked cards. */
 
+/* --- Hero Image with Cover Image fallback ---
+   Each spot has two images: Hero Image first, then the round Cover Image. Webflow hides an empty binding
+   (w-dyn-bind-empty), so the cover only shows when there is no hero image. */
+.co_hero_img:not(.w-dyn-bind-empty) + .co_hero_img,
+.co_more_img:not(.w-dyn-bind-empty) + .co_more_img {
+  display: none;
+}
+
 /* --- Story rows (Figma node 94:3103): 112px title, dotted arrow, 56px padding, 1px rule above --- */
 .co_row {
   display: flex;
