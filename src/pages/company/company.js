@@ -8,7 +8,7 @@
 //   [data-co-stories-src]            hidden Collection List: every Story that has a Company set
 //     [data-co-story]                  one per story, with [data-co-story-cat] (Category),
 //                                      [data-co-story-company] (Company slug), [data-co-story-slug],
-//                                      [data-co-story-external] (External Link) and img[data-co-story-img] (Card Image)
+//                                      [data-co-story-external] (External Link) and an img (Card Image)
 //   [data-co-stories-list]           empty; the big rows are built in here
 //   [data-co-stories-frame]          empty; the left photo, one img per row
 //   [data-co-more-item]              Portfolio Collection List items sorted by Order (hidden in CSS)
@@ -93,7 +93,7 @@ function initStories() {
     company: text(el.querySelector('[data-co-story-company]')),
     slug: text(el.querySelector('[data-co-story-slug]')),
     external: text(el.querySelector('[data-co-story-external]')),
-    img: el.querySelector('[data-co-story-img]'),
+    img: el.querySelector('img'),
   })).filter((s) => s.company === me);
 
   // Stories are sorted newest first in the Designer, so the first match is the newest.
@@ -157,7 +157,7 @@ function initStories() {
 }
 
 function initMore() {
-  const items = $$('[data-co-more-item]');
+  const items = $$('[data-co-more-item], .co_more_item');
   const section = $('.co_more_wrap');
   if (!items.length) { section?.remove(); return; }
 
