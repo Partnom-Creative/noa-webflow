@@ -1,0 +1,52 @@
+/* Team page (team-list.js). The list view lives in Webflow classes (tl_*); the filter bar comes from
+   portfolio-list.css. This file only swaps the portfolio's logo-wall grid for photo cards. */
+
+/* --- Grid view: photo cards, 4 / 3 / 2 across --- */
+.tl_wrap.is-grid [data-anm-ffg-list] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 16px;
+  padding: 0;
+}
+
+.tl_wrap.is-grid [data-anm-ffg-item] {
+  margin: 0;
+  border: 0;
+  aspect-ratio: auto;
+}
+
+.tl_wrap.is-grid .tl_link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0;
+  border-top: 0;
+}
+
+.tl_wrap.is-grid .tl_media {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 8px;
+}
+
+.tl_wrap.is-grid .tl_arrow {
+  display: none;
+}
+
+@media screen and (max-width: 991px) {
+  .tl_wrap.is-grid [data-anm-ffg-list] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tl_wrap.is-grid .tl_media {
+    grid-row: auto;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .tl_wrap.is-grid [data-anm-ffg-list] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+}

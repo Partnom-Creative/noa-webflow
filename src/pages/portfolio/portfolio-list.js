@@ -10,7 +10,9 @@
 // Counts come from the CMS items on the page, so they always match what is published.
 //
 // Markup lives in the Designer (Portfolio page):
-//   [data-anm-flip-filter]                 root (.pf_list_wrap). Optional: data-default-view="list" | "grid"
+//   [data-anm-flip-filter]                 root (.pf_list_wrap). Optional: data-default-view="list" | "grid",
+//                                          data-ffg-label (filter group's aria-label), data-ffg-noun (status text)
+//   The Team page (src/pages/team) reuses this list with its own rows (tl_*).
 //     [data-anm-ffg-bar]                     empty; the filter tabs and the list / grid toggle are built in here
 //     [data-anm-ffg-cols]                    the Company / Info / Stats header (list view only)
 //     [data-anm-ffg-list]                    the Collection List's list (Portfolio, all items)
@@ -109,7 +111,7 @@ function initOne(root) {
   const group = document.createElement('div');
   group.className = 'pf_list_filters';
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'Filter portfolio by vertical');
+  group.setAttribute('aria-label', root.dataset.ffgLabel || 'Filter portfolio by vertical');
   const pill = document.createElement('span');
   pill.className = 'pf_list_pill';
   pill.setAttribute('aria-hidden', 'true');
@@ -204,7 +206,7 @@ function initOne(root) {
     activeFilter = key;
     markActive(filterBtns, 'filter', key);
     flipPill(pill, filterBtns.find((b) => b.dataset.filter === key));
-    status.textContent = `Showing ${countFor(key)} of ${data.length} companies`;
+    status.textContent = `Showing ${countFor(key)} of ${data.length} ${root.dataset.ffgNoun || 'companies'}`;
 
     if (instant) {
       data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, key)));

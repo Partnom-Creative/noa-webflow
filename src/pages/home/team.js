@@ -6,6 +6,7 @@
 //   [data-anm-team-band]       the strip you drag (holds the Collection List)
 //   [data-anm-team-track]      the Collection List's list element (moves sideways)
 //   [data-order]               on each item, bound to the Order field (lower shows first)
+//   [data-tm-slug]             hidden, on each item, bound to the Slug field: a click (not a drag) opens /team/<slug>
 //   [data-anm-team-prev/next]  the arrow buttons
 //   [data-anm-count]           a stat number, e.g. "7 years", "$500m+" (counts the number part)
 // Motion is squish and stretch only: the glide ends with an ease-out, never a bounce.
@@ -115,10 +116,38 @@ function initRow(root) {
     moveTo(x + vel * 260, 0.9);
     gsap.to(squish, { s: 0, duration: 0.35, ease: 'power2.out', onUpdate: applySquish });
   }
-  band.addEventListener('pointerup', end);
+  band.addEventListener('pointerup', function (e) {
+    var wasDrag = moved;
+    end();
+    // Pointer capture sends the click to the band, so find the card under the pointer here.
+    if (wasDrag || e.button !== 0) return;
+    var hit = document.elementFromPoint(e.clientX, e.clientY);
+    var item = hit && hit.closest('[data-tm-href]');
+    if (item && track.contains(item)) open(item, e);
+  });
   band.addEventListener('pointercancel', end);
   // A drag shouldn't count as a click on anything inside.
   band.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  // Each card opens its profile. Cards are focusable so Enter works from the keyboard too.
+  function open(item, e) {
+    var href = item.getAttribute('data-tm-href');
+    if (e && (e.metaKey || e.ctrlKey)) window.open(href, '_blank', 'noopener');
+    else window.location.href = href;
+  }
+  items.forEach(function (item) {
+    var slugEl = item.querySelector('[data-tm-slug]');
+    var slug = slugEl ? slugEl.textContent.trim() : '';
+    if (!slug) return;
+    var name = item.querySelector('.tm_name');
+    item.setAttribute('data-tm-href', '/team/' + slug);
+    item.setAttribute('role', 'link');
+    item.setAttribute('tabindex', '0');
+    if (name) item.setAttribute('aria-label', name.textContent.trim());
+    item.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); open(item, e); }
+    });
+  });
 
   gsap.set(items, { transformOrigin: '50% 50%' });
   measure();

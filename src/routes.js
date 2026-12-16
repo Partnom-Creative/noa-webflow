@@ -8,4 +8,6 @@ export default {
   '/': 'home',
   '/portfolio': 'portfolio',
   '/case-studies/*': 'company',
+  '/team': 'team',
+  '/team/*': 'team-profile',
 };

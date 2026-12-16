@@ -167,6 +167,22 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Story rows | `co_stories_wrap` | `co_stories_layout` > `co_stories_media` > `co_stories_frame` (photo, desktop only) + `co_stories_list`. Rows `co_row` (`co_row_title u-text-style-display-large`, `co_row_arrow`) and photos `co_stories_photo` are built by `company.js` / styled in `company.css` from the hidden Stories list `co_stories_src` (`co_story_src`). |
 | Other Investments | `co_more_wrap` | `co_more_head` (`co_more_title u-text-style-large`, `co_more_line` sage rule), Portfolio CMS list `co_more_list` (2-col grid, 1 col on mobile) > `co_more_item` (hidden; the script shows the next two by Order) > `co_more_card` > `co_more_img` pair (Hero Image, then Cover Image), `co_more_name u-text-style-display-medium` (white, screen blend), `co_more_slug` (hidden). |
 
+### Team page (`/team`)
+
+| Component | Root | Notes |
+|---|---|---|
+| Team list | `pf_list_wrap` + `tl_wrap` | Reuses the Portfolio list shell and script (`pf_list_contain`, `pf_list_head`, `pf_list_title u-text-style-h2`, `pf_list_bar`), so the tabs, pill and list/grid toggle are identical. Rows: Team CMS list (sorted by Order) `tl_list` > `tl_item` > `tl_link` > `tl_media` > `tl_img` (Photo), `tl_name u-text-style-display` (36px), `tl_role u-text-style-h6` (20px), `tl_arrow`, two hidden `tl_slug` (Slug; Team group, which drives the tabs). Grid view = photo cards, in `team-list.css`. Links to `/team/<slug>` set by `team-list.js`. Figma 94:3259. |
+
+### Team profile (Team CMS template, `/team/<slug>`)
+
+| Component | Root | Notes |
+|---|---|---|
+| Profile hero | `tp_hero_wrap` | `tp_hero_contain u-site-padding` > `tp_hero_layout` (2 cols, 1 from tablet) > `tp_hero_info` (`tp_back` pill, `tp_hero_text` > `tp_role u-text-style-h6` + `tp_name u-text-style-display-large` (h1), `tp_linkedin` round button > `tp_linkedin_text`) + `tp_hero_media` > `tp_hero_img` (Photo). Figma 94:3508. |
+| About | `tp_about_wrap` | `tp_about_layout` (1fr / 2fr) > `tp_about_label u-text-style-large`, `tp_about_main` > `tp_about_text u-text-style-h2` (About), `tp_quote u-text-style-h4` (Quote, 50%). Empty fields are taken out by `team-profile.js`. |
+| Articles and press | `tp_press_wrap` | Reuses `co_more_head` / `co_more_title` / `co_more_line` and the `co_more_card` card (`co_more_img` pair, `co_more_name`, `co_more_slug`) inside the person's **Articles and press** list (`co_more_list` > `tp_press_item`). Cards link to the company page; section hidden when empty. |
+
+Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.
+
 `cg_`, `ec_`, `fv_` and `gp_` are short component names. They already follow `component_element`, and the bundle JS depends on them, so they stay.
 
 Renames done on 2026-12-09 are listed in `scripts/lumos/rename-map.json`.

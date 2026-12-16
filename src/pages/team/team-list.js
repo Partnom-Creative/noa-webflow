@@ -1,0 +1,22 @@
+// Team page (/team). Figma "Web Dev - Fund III", node 94:3259.
+// The filter tabs (All / Investment team / Platform / Venture partners) and the list / grid toggle come from the
+// Portfolio list script (src/pages/portfolio/portfolio-list.js); this file only points each row at its profile.
+//
+// Markup lives in the Designer (Team page):
+//   section.pf_list_wrap.tl_wrap[data-anm-flip-filter]   data-ffg-noun="people", data-ffg-label
+//     [data-anm-ffg-bar]                                   empty; tabs + toggle are built in here
+//     .tl_list[data-anm-ffg-list]                          Team Collection List, sorted by Order
+//       .tl_item[data-anm-ffg-item]
+//         a.tl_link[data-tl-link]
+//           .tl_media[data-anm-ffg-media] > img.tl_img     Photo
+//           .tl_name, .tl_role, .tl_arrow
+//           .tl_slug[data-tl-slug]                         hidden, Slug field
+//           .tl_slug[data-anm-ffg-vertical]                hidden, Team group field (drives the filter tabs)
+import { $$ } from '../../lib/dom.js';
+
+export function initTeamLinks() {
+  $$('[data-tl-link]').forEach((link) => {
+    const slug = link.querySelector('[data-tl-slug]')?.textContent.trim();
+    if (slug) link.setAttribute('href', `/team/${slug}`);
+  });
+}
