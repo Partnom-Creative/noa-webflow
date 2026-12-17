@@ -1,5 +1,6 @@
-// Home page only. Hover on a team card: the photo smears away (the reverse of a streaky reveal,
-// after the user's example clip) into a plain beige card, and the person's name and role come in
+// Home page only. Hover on a team card: from the bottom-right corner a ragged front spreads up and
+// across the photo, turning it into a white-beige negative (darks go near white, lights go soft
+// beige); a short smear runs only along the moving front. Then the person's name and role come in
 // on it. Moving off plays it back. Because the info lives on the card, the name/role row under the
 // photos is hidden on devices that can hover (touch screens keep it).
 // Markup (Designer): .tm_item > img.tm_img + .tm_meta (.tm_name, .tm_role), inside [data-anm-team].
@@ -7,24 +8,31 @@
 // motion, the beige card and info simply fade in.
 import { gsap } from '../../lib/gsap-global.js';
 
-var BG = [0xe9 / 255, 0xe2 / 255, 0xd5 / 255]; // matches --tm-fx-bg in team.css
-var DIR = [-0.33, 1]; // streaks run up and to the left; the photo retreats down and to the right
+var TONE_A = [0xd8 / 255, 0xce / 255, 0xbc / 255]; // what light areas (the backdrop) turn into
+var TONE_B = [0xfb / 255, 0xf8 / 255, 0xf2 / 255]; // what dark areas (hair, clothes) turn into
 
 var VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 var FRAG = [
   'precision mediump float;',
-  'varying vec2 v;uniform sampler2D t;uniform float k;uniform vec2 sc,of,dir;uniform vec3 bg;',
+  'varying vec2 v;uniform sampler2D t;uniform float k,asp;uniform vec2 sc,of;uniform vec3 ta,tb;',
   'float h(float x){return fract(sin(x*127.1)*43758.5453);}',
   'float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}',
-  'vec3 px(vec2 u){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return bg;return texture2D(t,u*sc+of).rgb;}',
+  'vec3 px(vec2 u){return texture2D(t,clamp(u,.001,.999)*sc+of).rgb;}',
+  // negative in white-beige: darks go near white, lights go soft beige
+  'vec3 neg(vec3 c){float i=smoothstep(.08,.92,1.-dot(c,vec3(.299,.587,.114)));return mix(ta,tb,i);}',
   'void main(){',
-  // local progress: the top of the photo goes first, uneven per column so it reads as streaks
-  '  float l=clamp(k*1.9-(1.-v.y)*.9+(n(v.x*14.)-.5)*.35,0.,1.);',
-  '  float e=l*l*(3.-2.*l);',
-  '  vec2 b=v+dir*e*.28;vec3 c=vec3(0.);float w=0.;',
-  '  for(int i=0;i<24;i++){float f=float(i)/23.;float ww=1.-f*.7;c+=px(b+dir*f*e*.45)*ww;w+=ww;}',
+  '  vec2 o=vec2(1.,0.);vec2 q=(v-o)*vec2(asp,1.);',
+  '  float d=length(q)/length(vec2(asp,1.));', // 0 at the bottom-right corner, 1 at the far corner
+  '  float a=atan(q.y,-q.x);',
+  '  d+=(n(a*9.)-.5)*.12+(n(a*42.)-.5)*.05;', // ragged, streaky front
+  '  float f=k*1.4-.06;',
+  '  float l=clamp((f-d)/.24,0.,1.);l=l*l*(3.-2.*l);',
+  '  float s=l*(1.-l)*4.;', // smear only at the moving edge
+  '  vec2 dir=normalize(v-o+vec2(-1e-4,1e-4));',
+  '  vec3 c=vec3(0.);float w=0.;',
+  '  for(int i=0;i<16;i++){float g=float(i)/15.;float ww=1.-g*.6;c+=px(v-dir*g*s*.14)*ww;w+=ww;}',
   '  c/=w;',
-  '  gl_FragColor=vec4(mix(c,bg,smoothstep(.55,1.,l)),1.);',
+  '  gl_FragColor=vec4(mix(c,neg(c),l),1.);',
   '}',
 ].join('\n');
 
@@ -52,9 +60,9 @@ function makeGL(canvas) {
   g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
   g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true);
   var u = {};
-  ['k', 'sc', 'of', 'dir', 'bg'].forEach(function (name) { u[name] = g.getUniformLocation(pr, name); });
-  g.uniform3f(u.bg, BG[0], BG[1], BG[2]);
-  g.uniform2f(u.dir, DIR[0], DIR[1]);
+  ['k', 'sc', 'of', 'asp', 'ta', 'tb'].forEach(function (name) { u[name] = g.getUniformLocation(pr, name); });
+  g.uniform3f(u.ta, TONE_A[0], TONE_A[1], TONE_A[2]);
+  g.uniform3f(u.tb, TONE_B[0], TONE_B[1], TONE_B[2]);
   return { g: g, u: u };
 }
 
@@ -118,6 +126,7 @@ function initCard(item, band) {
     if (pic > box) sx = box / pic; else sy = pic / box;
     gl.g.uniform2f(gl.u.sc, sx, sy);
     gl.g.uniform2f(gl.u.of, (1 - sx) / 2, (1 - sy) / 2);
+    gl.g.uniform1f(gl.u.asp, box);
   }
   function draw() {
     fx.style.visibility = state.p > 0.001 ? 'visible' : 'hidden';
@@ -130,8 +139,8 @@ function initCard(item, band) {
   function enter() {
     if (band.classList.contains('is-dragging')) return;
     setup();
-    gsap.to(state, { p: 1, duration: 0.8, ease: 'power2.inOut', overwrite: true, onUpdate: draw });
-    gsap.to(info, { autoAlpha: 1, y: 0, duration: 0.5, delay: 0.38, ease: 'power3.out', overwrite: true });
+    gsap.to(state, { p: 1, duration: 0.9, ease: 'power2.inOut', overwrite: true, onUpdate: draw });
+    gsap.to(info, { autoAlpha: 1, y: 0, duration: 0.5, delay: 0.5, ease: 'power3.out', overwrite: true });
   }
   function leave() {
     gsap.to(info, { autoAlpha: 0, y: 14, duration: 0.25, ease: 'power2.in', overwrite: true });

@@ -27,7 +27,7 @@
 [data-anm-team-band].is-dragging [data-tm-href] { cursor: grabbing; }
 [data-tm-href]:focus-visible { outline: 2px solid var(--_colour---font--primary); outline-offset: 4px; }
 
-/* Hover card (team-hover.js): the photo smears away into beige and the name and role come in on it.
+/* Hover card (team-hover.js): a white-beige negative spreads over the photo from the bottom right, then the name and role come in on it.
    On devices that can hover, the name/role row under the photos is hidden, since the card shows it. */
 [data-anm-team] { --tm-fx-bg: #e9e2d5; }
 .has-tm-hover .tm_meta { display: none; }
