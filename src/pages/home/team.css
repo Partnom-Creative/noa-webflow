@@ -26,12 +26,3 @@
 [data-tm-href] { cursor: pointer; }
 [data-anm-team-band].is-dragging [data-tm-href] { cursor: grabbing; }
 [data-tm-href]:focus-visible { outline: 2px solid var(--_colour---font--primary); outline-offset: 4px; }
-
-/* Hover card (team-hover.js): a white-beige negative spreads over the photo from the bottom right, then the name and role come in on it.
-   On devices that can hover, the name/role row under the photos is hidden, since the card shows it. */
-[data-anm-team] { --tm-fx-bg: #e9e2d5; }
-.has-tm-hover .tm_meta { display: none; }
-.tm_fx { position: absolute; left: 0; top: 0; width: 100%; z-index: 1; overflow: hidden; pointer-events: none; visibility: hidden; }
-.tm_fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tm_fx_info { position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: var(--_colour---font--primary); }
-.tm_fx_info p { margin: 0; }

@@ -15,7 +15,6 @@ import { initFounderVideos } from './founder-video.js';
 import { initTextFills } from './text-fill.js';
 import './team.css';
 import { initTeam } from './team.js';
-import { initTeamHover } from './team-hover.js';
 import { initTeamIntro } from './team-intro.js';
 
 ready(() => {
@@ -28,6 +27,5 @@ ready(() => {
   initFounderVideos();
   initTextFills();
   initTeam();
-  initTeamHover(); // before the intro, which measures the cards once the names row is hidden
   initTeamIntro();
 });
