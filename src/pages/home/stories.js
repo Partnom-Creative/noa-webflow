@@ -140,6 +140,15 @@ function initStories(root) {
   band.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   band.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
+  // Tabbing to a card that's off to the side brings it into the row.
+  items.forEach(function (item, i) {
+    item.addEventListener('focusin', function () {
+      var pv = maxIndex === 0 ? items.length : items.length - maxIndex;
+      if (i < index) go(i);
+      else if (i >= index + pv) go(i - pv + 1);
+    });
+  });
+
   measure();
   window.addEventListener('resize', measure);
 }

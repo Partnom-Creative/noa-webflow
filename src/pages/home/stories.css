@@ -1,5 +1,7 @@
 /* Stories section (stories.js). Layout and type live in Webflow classes (st_*); this file adds
    what the swipe row needs, the dashes and the chevrons (no embed code in Webflow). */
+/* clip, not hidden: a hidden overflow can still be scrolled sideways by focus or scrollIntoView. */
+[data-anm-stories] { overflow-x: clip; }
 [data-anm-stories-band] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 [data-anm-stories-band].is-dragging { cursor: grabbing; }
 [data-anm-stories-band].is-dragging a { pointer-events: none; }
