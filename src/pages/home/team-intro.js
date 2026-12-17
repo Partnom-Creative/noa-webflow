@@ -10,11 +10,12 @@
 import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
 
 var MEDIA = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
-var PIN_LENGTH = '+=160%';   // scroll distance the pin lasts
-var SCRUB = 0.6;
-var SPIN_END = 0.55;         // share of the scroll spent only turning
+var PIN_LENGTH = '+=240%';   // scroll distance the pin lasts
+var SCRUB = 1;
+var SPIN_END = 0.4;          // share of the scroll spent only turning (the rest is the landing)
 var SPIN_DEG = 200;          // how far the ring turns over the whole intro
 var LAND_STAGGER = 0.025;    // delay between portraits leaving the ring (share of the scroll)
+var STAGGER_BUDGET = 0.22;   // most scroll all the delays may use together, so a bigger team still lands slowly
 var REVEAL_AT = 0.97;        // text comes in once the scroll passes this (all portraits landed)
 var RING_H = 0.2;            // portrait height in the ring, share of the screen height
 var EDGE = 24;
@@ -84,14 +85,15 @@ function initOne(root) {
     function render() {
       if (!geo) return;
       var p = state.p, n = imgs.length;
+      var stagger = n > 1 ? Math.min(LAND_STAGGER, STAGGER_BUDGET / (n - 1)) : 0;
       var angle = angleAt(p);
       var tx = gsap.getProperty(track, 'x') || 0;
       imgs.forEach(function (img, i) {
         var s = geo.slots[i];
         var ringScale = geo.hR / s.h;
         var order = n - 1 - i; // rightmost slot leaves the ring first, first slot last
-        var each = 1 - SPIN_END - (n - 1) * LAND_STAGGER - 0.08; // all landed a little before the end
-        var raw = clamp01((p - SPIN_END - order * LAND_STAGGER) / each);
+        var each = 1 - SPIN_END - (n - 1) * stagger - 0.08; // all landed a little before the end
+        var raw = clamp01((p - SPIN_END - order * stagger) / each);
         var t = inOut(raw);
         var a = ((360 * i) / n + angle) * Math.PI / 180;
         // portraits on their way to the row stay above the ones still circling
