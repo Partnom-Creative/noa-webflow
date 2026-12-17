@@ -10,13 +10,14 @@
 import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
 
 var MEDIA = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
-var PIN_LENGTH = '+=240%';   // scroll distance the pin lasts
+var PIN_LENGTH = '+=320%';   // scroll distance the pin lasts
 var SCRUB = 1;
-var SPIN_END = 0.4;          // share of the scroll spent only turning (the rest is the landing)
+var SPIN_END = 0.3;          // share of the scroll spent only turning
+var LAND_END = 0.72;         // every portrait has landed by here; the rest of the pin holds the finished section
 var SPIN_DEG = 200;          // how far the ring turns over the whole intro
 var LAND_STAGGER = 0.025;    // delay between portraits leaving the ring (share of the scroll)
-var STAGGER_BUDGET = 0.22;   // most scroll all the delays may use together, so a bigger team still lands slowly
-var REVEAL_AT = 0.97;        // text comes in once the scroll passes this (all portraits landed)
+var STAGGER_BUDGET = 0.14;   // most scroll all the delays may use together, so a bigger team still lands slowly
+var REVEAL_AT = 0.74;        // text comes in here, with the section still pinned so it can be read
 var RING_H = 0.2;            // portrait height in the ring, share of the screen height
 var EDGE = 24;
 var TOP_SAFE = 80;           // room kept clear for the fixed nav at the top
@@ -80,7 +81,7 @@ function initOne(root) {
       geo = { cx: vw / 2, cy: TOP_SAFE + (vh - TOP_SAFE) / 2, radius: half, hR: hR, slots: slots };
     }
 
-    function angleAt(p) { return SPIN_DEG * inOut(p); }
+    function angleAt(p) { return SPIN_DEG * inOut(Math.min(1, p / LAND_END)); }
 
     function render() {
       if (!geo) return;
@@ -92,7 +93,7 @@ function initOne(root) {
         var s = geo.slots[i];
         var ringScale = geo.hR / s.h;
         var order = n - 1 - i; // rightmost slot leaves the ring first, first slot last
-        var each = 1 - SPIN_END - (n - 1) * stagger - 0.08; // all landed a little before the end
+        var each = LAND_END - SPIN_END - (n - 1) * stagger; // all landed by LAND_END
         var raw = clamp01((p - SPIN_END - order * stagger) / each);
         var t = inOut(raw);
         var a = ((360 * i) / n + angle) * Math.PI / 180;
@@ -110,7 +111,7 @@ function initOne(root) {
           scaleX: sx, scaleY: sy, transformOrigin: '0 0', force3D: true,
         });
       });
-      band.style.pointerEvents = p < 0.999 ? 'none' : '';
+      band.style.pointerEvents = p < LAND_END ? 'none' : '';
       var landed = p >= REVEAL_AT;
       if (landed !== shown) {
         shown = landed;
