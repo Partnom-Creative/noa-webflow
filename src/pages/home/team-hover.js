@@ -1,6 +1,7 @@
-// Home page only. Hover on a team card: from the bottom-right corner a ragged front spreads up and
-// across the photo, turning it into a white-beige negative (darks go near white, lights go soft
-// beige); a short smear runs only along the moving front. Then the person's name and role come in
+// Home page only. Hover on a team card: a white-beige negative of the photo (darks go near white,
+// lights go soft beige) is built out of the bottom-right corner, streaked towards that corner where it
+// has just arrived and sharpening as it settles, after the user's example clip; the colour photo
+// smears and dissolves out under it. Then the person's name and role come in
 // on it. Moving off plays it back. Because the info lives on the card, the name/role row under the
 // photos is hidden on devices that can hover (touch screens keep it).
 // Markup (Designer): .tm_item > img.tm_img + .tm_meta (.tm_name, .tm_role), inside [data-anm-team].
@@ -24,15 +25,17 @@ var FRAG = [
   '  vec2 o=vec2(1.,0.);vec2 q=(v-o)*vec2(asp,1.);',
   '  float d=length(q)/length(vec2(asp,1.));', // 0 at the bottom-right corner, 1 at the far corner
   '  float a=atan(q.y,-q.x);',
-  '  d+=(n(a*9.)-.5)*.12+(n(a*42.)-.5)*.05;', // ragged, streaky front
-  '  float f=k*1.4-.06;',
-  '  float l=clamp((f-d)/.24,0.,1.);l=l*l*(3.-2.*l);',
-  '  float s=l*(1.-l)*4.;', // smear only at the moving edge
-  '  vec2 dir=normalize(v-o+vec2(-1e-4,1e-4));',
-  '  vec3 c=vec3(0.);float w=0.;',
-  '  for(int i=0;i<16;i++){float g=float(i)/15.;float ww=1.-g*.6;c+=px(v-dir*g*s*.14)*ww;w+=ww;}',
-  '  c/=w;',
-  '  gl_FragColor=vec4(mix(c,neg(c),l),1.);',
+  '  d+=(n(a*7.)-.5)*.14+(n(a*31.)-.5)*.06;', // ragged, streaky front
+  '  float f=k*1.62-.1;',
+  '  float l=clamp((f-d)/.4,0.,1.);l=l*l*(3.-2.*l);', // how far the negative has been built here
+  '  vec2 dir=normalize(o-v+vec2(1e-4,-1e-4));', // towards the corner
+  // The negative is built out of the corner: heavily smeared towards it where it has just arrived,
+  // sharpening as it settles. The photo smears the other way and dissolves under it.
+  '  float bn=(1.-l)*.5+(1.-k)*.1;float bp=l*.3;',
+  '  vec3 cn=vec3(0.),cp=vec3(0.);float w=0.;',
+  '  for(int i=0;i<24;i++){float g=float(i)/23.;float ww=1.-g*.75;cn+=px(v+dir*g*bn)*ww;cp+=px(v-dir*g*bp)*ww;w+=ww;}',
+  '  cn/=w;cp/=w;',
+  '  gl_FragColor=vec4(mix(cp,neg(cn),l),1.);',
   '}',
 ].join('\n');
 
@@ -139,12 +142,12 @@ function initCard(item, band) {
   function enter() {
     if (band.classList.contains('is-dragging')) return;
     setup();
-    gsap.to(state, { p: 1, duration: 0.9, ease: 'power2.inOut', overwrite: true, onUpdate: draw });
-    gsap.to(info, { autoAlpha: 1, y: 0, duration: 0.5, delay: 0.5, ease: 'power3.out', overwrite: true });
+    gsap.to(state, { p: 1, duration: 1.9, ease: 'sine.inOut', overwrite: true, onUpdate: draw });
+    gsap.to(info, { autoAlpha: 1, y: 0, duration: 0.6, delay: 1.35, ease: 'power3.out', overwrite: true });
   }
   function leave() {
     gsap.to(info, { autoAlpha: 0, y: 14, duration: 0.25, ease: 'power2.in', overwrite: true });
-    gsap.to(state, { p: 0, duration: 0.7, delay: 0.08, ease: 'power2.inOut', overwrite: true, onUpdate: draw });
+    gsap.to(state, { p: 0, duration: 1.5, delay: 0.1, ease: 'sine.inOut', overwrite: true, onUpdate: draw });
   }
   item.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') enter(); });
   item.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') leave(); });
