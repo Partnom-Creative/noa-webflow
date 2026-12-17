@@ -16,6 +16,8 @@ import { initTextFills } from './text-fill.js';
 import './team.css';
 import { initTeam } from './team.js';
 import { initTeamIntro } from './team-intro.js';
+import './stories.css';
+import { initStoriesCarousel } from './stories.js';
 
 ready(() => {
   initHeroIntro(); // before the preloader, so it is listening when the reveal starts
@@ -28,4 +30,5 @@ ready(() => {
   initTextFills();
   initTeam();
   initTeamIntro();
+  initStoriesCarousel();
 });
