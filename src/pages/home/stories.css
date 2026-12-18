@@ -2,14 +2,14 @@
    what the swipe row needs, the dashes and the chevrons (no embed code in Webflow). */
 /* clip, not hidden: a hidden overflow can still be scrolled sideways by focus or scrollIntoView. */
 [data-anm-stories] { overflow-x: clip; }
-[data-anm-stories-band] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-[data-anm-stories-band].is-dragging { cursor: grabbing; }
-[data-anm-stories-band].is-dragging a { pointer-events: none; }
-[data-anm-stories-band] .w-dyn-list { overflow: visible; }
-[data-anm-stories-track] { will-change: transform; }
-[data-anm-stories-track] img { pointer-events: none; -webkit-user-drag: none; }
+/* The band clips the looping row; cards that wrap round jump while out of sight. */
+[data-anm-slider] { overflow: hidden; user-select: none; -webkit-user-select: none; }
+[data-anm-slider].is-dragging { cursor: grabbing; }
+[data-anm-slider] .w-dyn-list { overflow: visible; }
+[data-anm-slider-slide], [data-anm-slider-image] { will-change: transform; }
+[data-anm-slider-track] img { pointer-events: none; -webkit-user-drag: none; }
 .st_glass { -webkit-backdrop-filter: blur(54px); }
-.st_card:focus-visible { outline: 2px solid var(--_colour---font--inverse); outline-offset: 4px; }
+.st_card:focus-visible { outline: 2px solid var(--_colour---font--inverse); outline-offset: -6px; }
 
 /* Position dashes: mint, the current one long and full strength. */
 .st_dot {
@@ -36,6 +36,6 @@
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-[data-anm-stories-prev]::before { transform: scaleX(-1); }
+[data-anm-slider-prev]::before { transform: scaleX(-1); }
 .st_arrow { transition: opacity .3s ease; }
 .st_arrow:disabled { opacity: .3; cursor: default; }

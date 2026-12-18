@@ -1,30 +1,66 @@
 // Home page only.
-// "Decoding the physical world.": a row of story cards from the Stories CMS collection
-// (newest first, set on the Collection List) that you page through with the arrows, the dashes or a swipe.
-// Markup (built in the Designer):
-//   [data-anm-stories]            section
-//   [data-anm-stories-band]       the strip you swipe (holds the Collection List)
-//   [data-anm-stories-track]      the Collection List's list element (moves sideways)
-//   [data-st-slug] [data-st-ext]  on each card link, bound to Slug and External Link
-//   [data-anm-stories-dots]       empty; one dash per position is added here
-//   [data-anm-stories-prev/next]  the arrow buttons
+// "Decoding the physical world.": a vanilla port of Annnimate's Infinite Parallax Slider (React + GSAP
+// Draggable/Inertia), fed by the Stories CMS Collection List (8 newest, set on the list in the Designer).
+//   - The row loops forever: cards that leave one side come back on the other.
+//   - Each card's image drifts against the card as it moves (parallax), so the row has depth.
+//   - Drag or throw it (inertia, then it settles on the nearest card), use the arrows, the dashes or the
+//     arrow keys. It plays on its own when autoplay is set and pauses while hovered.
+// Markup (built in the Designer); settings are data-anm-slider-* attributes on [data-anm-slider]:
+//   [data-anm-stories]           section; also holds the dashes and arrows
+//   [data-anm-slider]            the band that clips the row (st_band)
+//     data-anm-slider-per-view   "mobile|tablet|desktop" cards in view, default 1|2|3
+//     data-anm-slider-gap        px between cards, default 16
+//     data-anm-slider-parallax   image drift strength, 0 turns it off, default 1
+//     data-anm-slider-speed      seconds per move, default 0.8
+//     data-anm-slider-autoplay   ms between moves, 0 = off (default)
+//     data-anm-slider-infinite / -pause-hover / -keyboard / -center-mode / -mode (snap|free) / -free-snap
+//   [data-anm-slider-track]      the Collection List's list element
+//   [data-anm-slider-slide]      each Collection Item
+//   [data-anm-slider-image]      the image inside each card
+//   [data-anm-slider-dots]       empty; one dash per story is added here
+//   [data-anm-slider-prev/next]  the arrow buttons
+//   [data-st-slug] [data-st-ext] on each card link, bound to Slug and External Link
 // A card opens its External Link in a new tab when it has one, otherwise /stories/<slug>.
-// Motion ends with an ease-out, never a bounce.
+// Easing is power3.inOut / inertia with full edge resistance: no bounce or overshoot.
 import { gsap } from '../../lib/gsap-global.js';
+import { Draggable as BundledDraggable } from 'gsap/Draggable';
+import { InertiaPlugin as BundledInertia } from 'gsap/InertiaPlugin';
 
-var reduced = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+var Draggable = window.Draggable || BundledDraggable;
+var InertiaPlugin = window.InertiaPlugin || BundledInertia;
 
-function initStories(root) {
-  var band = root.querySelector('[data-anm-stories-band]');
-  var track = root.querySelector('[data-anm-stories-track]');
-  if (!band || !track) return;
-  var prev = root.querySelector('[data-anm-stories-prev]');
-  var next = root.querySelector('[data-anm-stories-next]');
-  var dotsEl = root.querySelector('[data-anm-stories-dots]');
-  var items = [].slice.call(track.children);
+var DEFAULTS = {
+  mode: 'snap',
+  parallax: 1,
+  'per-view': '1|2|3',
+  gap: 16,
+  speed: 0.8,
+  infinite: true,
+  autoplay: 0,
+  'pause-hover': true,
+  keyboard: true,
+  'center-mode': false,
+  'free-snap': true,
+};
 
-  // Links: External Link first, else the story page.
-  [].forEach.call(track.querySelectorAll('[data-st-slug]'), function (a) {
+function getConfig(el, attr) {
+  var v = el.getAttribute('data-anm-slider-' + attr);
+  if (v === null || v === '') return DEFAULTS[attr];
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  return isNaN(v) ? v : parseFloat(v);
+}
+
+function slidesPerView(cfg) {
+  var v = String(cfg).split('|').map(Number);
+  var mobile = v[0] || 1, tablet = v[1] || mobile, desktop = v[2] || tablet;
+  if (window.matchMedia('(max-width: 479px)').matches) return mobile;
+  if (window.matchMedia('(max-width: 991px)').matches) return tablet;
+  return desktop;
+}
+
+function setLinks(root) {
+  [].forEach.call(root.querySelectorAll('[data-st-slug]'), function (a) {
     var ext = (a.getAttribute('data-st-ext') || '').trim();
     var slug = (a.getAttribute('data-st-slug') || '').trim();
     if (ext) {
@@ -35,125 +71,264 @@ function initStories(root) {
       a.setAttribute('href', '/stories/' + slug);
     }
   });
+}
 
-  band.setAttribute('role', 'region');
-  band.setAttribute('aria-roledescription', 'carousel');
-  band.setAttribute('aria-label', 'Stories');
+function initSlider(root) {
+  var slider = root.querySelector('[data-anm-slider]');
+  if (!slider) return;
+  var track = slider.querySelector('[data-anm-slider-track]');
+  var slides = [].slice.call(slider.querySelectorAll('[data-anm-slider-slide]'));
+  if (!track || !slides.length) return;
+  setLinks(root);
 
-  var index = 0, maxIndex = 0, dots = [];
-  var setX = gsap.quickSetter(track, 'x', 'px');
-  var x = 0, tween = null;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mode = getConfig(slider, 'mode');
+  var parallax = reduced ? 0 : getConfig(slider, 'parallax');
+  var perViewCfg = getConfig(slider, 'per-view');
+  var gap = getConfig(slider, 'gap');
+  var speed = reduced ? 0 : getConfig(slider, 'speed');
+  var ease = slider.getAttribute('data-anm-ease') || 'power3.inOut';
+  var infinite = getConfig(slider, 'infinite');
+  var autoplay = reduced ? 0 : getConfig(slider, 'autoplay');
+  var pauseHover = getConfig(slider, 'pause-hover');
+  var keyboard = getConfig(slider, 'keyboard');
+  var centerMode = getConfig(slider, 'center-mode');
+  var freeSnap = getConfig(slider, 'free-snap');
 
-  function step() {
-    if (!items[0]) return 0;
-    var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    return items[0].getBoundingClientRect().width + gap;
+  var prevBtn = slider.querySelector('[data-anm-slider-prev]') || root.querySelector('[data-anm-slider-prev]');
+  var nextBtn = slider.querySelector('[data-anm-slider-next]') || root.querySelector('[data-anm-slider-next]');
+  var dotsEl = slider.querySelector('[data-anm-slider-dots]') || root.querySelector('[data-anm-slider-dots]');
+
+  var n = slides.length;
+  var images = slides.map(function (s) { return s.querySelector('[data-anm-slider-image]'); });
+  var s = {
+    index: 0, perView: 1, slideW: 0, wrapW: 0, centerOffset: 0,
+    current: 0, target: 0, tween: null, timer: null, drag: null, dragging: false, dots: [],
+  };
+
+  slider.setAttribute('role', 'region');
+  slider.setAttribute('aria-roledescription', 'carousel');
+  slider.setAttribute('aria-label', 'Stories');
+
+  function layout() {
+    s.perView = Math.min(slidesPerView(perViewCfg), n);
+    var w = slider.offsetWidth;
+    s.slideW = (w - gap * (s.perView - 1)) / s.perView;
+    s.wrapW = s.slideW + gap;
+    s.centerOffset = centerMode ? (w - s.slideW) / 2 : 0;
+    var scale = parallax > 0 ? 1 + parallax * 0.15 : 1;
+    slides.forEach(function (slide, i) {
+      gsap.set(slide, { width: s.slideW, position: 'absolute', left: 0, top: 0, x: i * s.wrapW, force3D: true });
+      if (images[i]) gsap.set(images[i], { scale: scale, force3D: true });
+    });
+    gsap.set(track, { width: w, height: slides[0].offsetHeight, position: 'relative' });
   }
-  function perView() {
-    var s = step();
-    return s ? Math.max(1, Math.round((band.clientWidth + (parseFloat(getComputedStyle(track).columnGap) || 0)) / s)) : 1;
+
+  function position(progress) {
+    var w = slider.offsetWidth, total = n * s.wrapW, buffer = 2;
+    slides.forEach(function (slide, i) {
+      var x = i * s.wrapW + progress + s.centerOffset;
+      if (infinite) {
+        while (x > w + s.wrapW * buffer) x -= total;
+        while (x < -s.wrapW * buffer) x += total;
+      }
+      gsap.set(slide, { x: x, force3D: true });
+      if (parallax > 0 && images[i]) {
+        var fromCentre = x + s.slideW / 2 - w / 2;
+        gsap.set(images[i], { x: (fromCentre / w) * parallax * -100, force3D: true });
+      }
+    });
   }
-  function buildDots() {
-    if (!dotsEl) return;
+
+  function normalise() {
+    if (!infinite) return;
+    var total = n * s.wrapW;
+    while (s.current <= -total) s.current += total;
+    while (s.current > 0) s.current -= total;
+    s.target = s.current;
+  }
+
+  function animateTo(p, animated) {
+    if (s.tween) s.tween.kill();
+    s.target = p;
+    if (animated === false || !speed) {
+      s.current = p;
+      normalise();
+      position(s.current);
+      s.tween = null;
+      return;
+    }
+    var o = { p: s.current };
+    s.tween = gsap.to(o, {
+      p: p,
+      duration: speed,
+      ease: ease,
+      onUpdate: function () { s.current = o.p; position(s.current); },
+      onComplete: function () { s.current = p; normalise(); position(s.current); s.tween = null; },
+    });
+  }
+
+  function wrapIndex(i) { return ((i % n) + n) % n; }
+  function maxIndex() { return Math.max(0, n - s.perView); }
+
+  function setActive(i) {
+    var w = wrapIndex(i);
+    s.dots.forEach(function (d, k) {
+      d.classList.toggle('is-active', k === w);
+      if (k === w) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
+    if (!infinite) {
+      if (prevBtn) prevBtn.disabled = s.index <= 0;
+      if (nextBtn) nextBtn.disabled = s.index >= maxIndex();
+    }
+  }
+
+  function goTo(i, animated) {
+    if (s.dragging) return;
+    s.index = infinite ? wrapIndex(i) : gsap.utils.clamp(0, maxIndex(), i);
+    animateTo(-s.index * s.wrapW, animated);
+    setActive(s.index);
+    slider.dispatchEvent(new CustomEvent('anm-slider-change', {
+      detail: { index: s.index, slide: slides[s.index] }, bubbles: true,
+    }));
+  }
+
+  function step(dir) {
+    if (!infinite) return goTo(s.index + dir);
+    // Move on from where the row is heading, so quick clicks add up.
+    s.index = wrapIndex(s.index + dir);
+    animateTo(s.target - dir * s.wrapW, true);
+    setActive(s.index);
+  }
+
+  function snapNearest() {
+    var nearest = Math.round(-s.current / s.wrapW);
+    if (infinite) {
+      s.index = wrapIndex(nearest);
+      animateTo(-nearest * s.wrapW, true);
+    } else {
+      s.index = gsap.utils.clamp(0, maxIndex(), nearest);
+      animateTo(-s.index * s.wrapW, true);
+    }
+    setActive(s.index);
+  }
+
+  function startAuto() { if (autoplay > 0 && !s.timer) s.timer = setInterval(function () { step(1); }, autoplay); }
+  function stopAuto() { if (s.timer) { clearInterval(s.timer); s.timer = null; } }
+
+  // Dashes, one per story.
+  if (dotsEl) {
     dotsEl.innerHTML = '';
-    dots = [];
-    for (var i = 0; i <= maxIndex; i++) {
+    slides.forEach(function (_, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'st_dot';
+      b.setAttribute('data-anm-slider-dot', '');
       b.setAttribute('aria-label', 'Go to story ' + (i + 1));
-      (function (n) { b.addEventListener('click', function () { go(n); }); })(i);
+      b.addEventListener('click', function () { goTo(i); });
       dotsEl.appendChild(b);
-      dots.push(b);
+      s.dots.push(b);
+    });
+  }
+
+  // Drag and throw. A drag must not open the card it started on.
+  var dragged = false;
+  function setupDrag() {
+    if (s.drag) s.drag.kill();
+    if (!Draggable) return;
+    var proxy = document.createElement('div');
+    gsap.set(proxy, { x: s.current });
+    s.drag = Draggable.create(proxy, {
+      type: 'x',
+      trigger: track,
+      inertia: !!InertiaPlugin && !reduced,
+      edgeResistance: infinite ? 1 : 0.65,
+      dragClickables: true,
+      onPress: function () { dragged = false; gsap.set(proxy, { x: s.current }); this.update(); },
+      onDragStart: function () {
+        dragged = true;
+        s.dragging = true;
+        slider.classList.add('is-dragging');
+        stopAuto();
+        if (s.tween) { s.tween.kill(); s.tween = null; }
+      },
+      onDrag: function () { s.current = s.target = this.x; position(s.current); },
+      onDragEnd: function () { s.dragging = false; slider.classList.remove('is-dragging'); },
+      onThrowUpdate: function () { s.current = s.target = this.x; position(s.current); },
+      onThrowComplete: function () { settle(); },
+    })[0];
+    if (!infinite) s.drag.applyBounds({ minX: -maxIndex() * s.wrapW, maxX: 0 });
+  }
+  function settle() {
+    if (mode === 'snap' || freeSnap) snapNearest();
+    else {
+      var nearest = Math.round(-s.current / s.wrapW);
+      s.index = infinite ? wrapIndex(nearest) : gsap.utils.clamp(0, maxIndex(), nearest);
+      setActive(s.index);
     }
-    dotsEl.hidden = maxIndex === 0;
+    if (!(pauseHover && slider.matches(':hover'))) startAuto();
   }
-  function update() {
-    if (prev) prev.disabled = index <= 0;
-    if (next) next.disabled = index >= maxIndex;
-    dots.forEach(function (d, i) {
-      d.classList.toggle('is-active', i === index);
-      if (i === index) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+  // Without inertia there is no throw, so settle as soon as the drag ends.
+  if (reduced || !InertiaPlugin) {
+    slider.addEventListener('pointerup', function () { if (dragged) settle(); });
+  }
+  track.addEventListener('click', function (e) {
+    if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; }
+  }, true);
+  track.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  if (prevBtn) prevBtn.addEventListener('click', function () { step(-1); });
+  if (nextBtn) nextBtn.addEventListener('click', function () { step(1); });
+
+  if (keyboard) {
+    slider.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); goTo(n - 1); }
     });
   }
-  function target() {
-    // The last position lines the final card up with the right edge.
-    return Math.max(band.clientWidth - track.scrollWidth, -index * step());
-  }
-  function go(n, instant) {
-    index = Math.max(0, Math.min(maxIndex, n));
-    if (tween) tween.kill();
-    var o = { v: x };
-    tween = gsap.to(o, {
-      v: target(),
-      duration: instant || reduced() ? 0 : 0.9,
-      ease: 'power3.out',
-      onUpdate: function () { x = o.v; setX(x); },
-    });
-    update();
-  }
-  function measure() {
-    var old = maxIndex;
-    maxIndex = Math.max(0, items.length - perView());
-    if (old !== maxIndex || !dots.length) buildDots();
-    go(index, true);
-  }
 
-  if (prev) prev.addEventListener('click', function () { go(index - 1); });
-  if (next) next.addEventListener('click', function () { go(index + 1); });
-  root.addEventListener('keydown', function (e) {
-    if (!band.contains(document.activeElement)) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
-  });
-
-  // Swipe / drag: follow the pointer, then settle on the nearest position.
-  var dragging = false, moved = false, startX = 0, startPos = 0;
-  band.addEventListener('pointerdown', function (e) {
-    if (e.button !== 0) return;
-    dragging = true; moved = false;
-    startX = e.clientX; startPos = x;
-    if (tween) tween.kill();
-  });
-  window.addEventListener('pointermove', function (e) {
-    if (!dragging) return;
-    var dx = e.clientX - startX;
-    if (!moved && Math.abs(dx) > 6) { moved = true; band.classList.add('is-dragging'); }
-    if (!moved) return;
-    var min = band.clientWidth - track.scrollWidth;
-    x = Math.max(min - 60, Math.min(60, startPos + dx));
-    setX(x);
-  });
-  function end(e) {
-    if (!dragging) return;
-    dragging = false;
-    band.classList.remove('is-dragging');
-    if (!moved) return;
-    var dx = e.clientX - startX, s = step() || 1;
-    var n = Math.round(-x / s);
-    if (n === index && Math.abs(dx) > 40) n += dx < 0 ? 1 : -1;
-    go(n);
-  }
-  window.addEventListener('pointerup', end);
-  window.addEventListener('pointercancel', end);
-  // A drag shouldn't open a card.
-  band.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-  band.addEventListener('dragstart', function (e) { e.preventDefault(); });
-
-  // Tabbing to a card that's off to the side brings it into the row.
-  items.forEach(function (item, i) {
-    item.addEventListener('focusin', function () {
-      var pv = maxIndex === 0 ? items.length : items.length - maxIndex;
-      if (i < index) go(i);
-      else if (i >= index + pv) go(i - pv + 1);
+  // Tabbing to a card that's out of view brings it to the front.
+  slides.forEach(function (slide, i) {
+    slide.addEventListener('focusin', function () {
+      var x = gsap.getProperty(slide, 'x');
+      if (x < 0 || x + s.slideW > slider.offsetWidth + 1) goTo(i);
     });
   });
 
-  measure();
-  window.addEventListener('resize', measure);
+  if (pauseHover && autoplay > 0) {
+    slider.addEventListener('mouseenter', stopAuto);
+    slider.addEventListener('mouseleave', function () { if (!s.dragging) startAuto(); });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopAuto();
+    else if (!s.dragging) startAuto();
+  });
+
+  layout();
+  setupDrag();
+  position(0);
+  setActive(0);
+  startAuto();
+
+  var resizeT;
+  var lastW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW) return; // mobile URL bar shows/hides
+    lastW = window.innerWidth;
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function () {
+      layout();
+      setupDrag();
+      goTo(s.index, false);
+    }, 100);
+  });
 }
 
 export function initStoriesCarousel() {
   if (!gsap) return;
-  [].forEach.call(document.querySelectorAll('[data-anm-stories]'), initStories);
+  if (Draggable) gsap.registerPlugin(Draggable);
+  if (InertiaPlugin) gsap.registerPlugin(InertiaPlugin);
+  [].forEach.call(document.querySelectorAll('[data-anm-stories]'), initSlider);
 }
