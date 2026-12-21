@@ -14,7 +14,8 @@
 //     data-anm-slider-speed      seconds per move, default 0.8
 //     data-anm-slider-autoplay   ms between moves, 0 = off (default)
 //     data-anm-slider-blur       blur on the images in px, 0 turns it off, default 40
-//     data-anm-slider-blur-angle direction of that blur in degrees, 0 = sideways, 90 = up/down, default 160
+//     data-anm-slider-blur-angle direction in degrees (0 = sideways, 90 = up/down), or "random" for a
+//                                different direction per image on every load (default)
 //     data-anm-slider-infinite / -pause-hover / -keyboard / -center-mode / -mode (snap|free) / -free-snap
 //   [data-anm-slider-track]      the Collection List's list element
 //   [data-anm-slider-slide]      each Collection Item
@@ -44,7 +45,7 @@ var DEFAULTS = {
   'center-mode': false,
   'free-snap': true,
   blur: 40,
-  'blur-angle': 160,
+  'blur-angle': 'random',
 };
 
 function getConfig(el, attr) {
@@ -85,28 +86,25 @@ function isDevMode() {
   try { return !!localStorage.getItem('noaDev'); } catch (e) { return false; }
 }
 
-// Test-only panel: sliders for blur strength and direction, with the attribute values to put in Webflow.
-function blurPanel(slider, setBlur) {
-  var amount = getConfig(slider, 'blur'), angle = getConfig(slider, 'blur-angle');
+// Test-only panel: a strength slider and a button that gives every image a new random direction,
+// with the attribute values to put in Webflow.
+function blurPanel(slider, blur) {
   var box = document.createElement('div');
   box.className = 'st_blur_panel';
   box.innerHTML =
     '<strong>Story image blur</strong>' +
-    '<label>Strength <output data-k="a"></output><input type="range" min="0" max="40" step="0.5" data-k="a"></label>' +
-    '<label>Direction <output data-k="d"></output><input type="range" min="0" max="180" step="1" data-k="d"></label>' +
+    '<label>Strength <output></output><input type="range" min="0" max="40" step="0.5"></label>' +
+    '<button type="button">Shuffle directions</button>' +
     '<code></code>';
-  var ia = box.querySelector('input[data-k="a"]'), id = box.querySelector('input[data-k="d"]');
-  var oa = box.querySelector('output[data-k="a"]'), od = box.querySelector('output[data-k="d"]');
-  var code = box.querySelector('code');
-  ia.value = amount; id.value = angle;
+  var input = box.querySelector('input'), out = box.querySelector('output'), code = box.querySelector('code');
+  input.value = getConfig(slider, 'blur');
   function update() {
-    oa.textContent = ia.value + 'px';
-    od.textContent = id.value + '°';
-    code.textContent = 'data-anm-slider-blur="' + ia.value + '"  data-anm-slider-blur-angle="' + id.value + '"';
-    setBlur(ia.value, id.value);
+    out.textContent = input.value + 'px';
+    code.textContent = 'data-anm-slider-blur="' + input.value + '"  data-anm-slider-blur-angle="random"';
+    blur.set(input.value);
   }
-  ia.addEventListener('input', update);
-  id.addEventListener('input', update);
+  input.addEventListener('input', update);
+  box.querySelector('button').addEventListener('click', function () { blur.shuffle(true); });
   document.body.appendChild(box);
   update();
 }
@@ -374,18 +372,23 @@ function initSlider(root) {
     inner.appendChild(img);
     blurLayers.push([outer, inner]);
   });
-  function setBlur(amount, angle) {
-    amount = Math.max(0, +amount || 0);
-    angle = +angle || 0;
-    blurNode.setAttribute('stdDeviation', amount + ' 0');
-    slider.classList.toggle('has-blur', amount > 0);
+  // Angle: a number gives every image that direction; "random" gives each image its own, new on every load.
+  var angleCfg = getConfig(slider, 'blur-angle');
+  function shuffle(random) {
     blurLayers.forEach(function (l) {
-      l[0].style.transform = angle ? 'rotate(' + angle + 'deg)' : '';
-      l[1].style.transform = angle ? 'rotate(' + -angle + 'deg)' : '';
+      var deg = random || angleCfg === 'random' ? Math.round(Math.random() * 180) : (+angleCfg || 0);
+      l[0].style.transform = deg ? 'rotate(' + deg + 'deg)' : '';
+      l[1].style.transform = deg ? 'rotate(' + -deg + 'deg)' : '';
     });
   }
-  setBlur(getConfig(slider, 'blur'), getConfig(slider, 'blur-angle'));
-  if (isDevMode()) blurPanel(slider, setBlur);
+  function setAmount(amount) {
+    amount = Math.max(0, +amount || 0);
+    blurNode.setAttribute('stdDeviation', amount + ' 0');
+    slider.classList.toggle('has-blur', amount > 0);
+  }
+  shuffle();
+  setAmount(getConfig(slider, 'blur'));
+  if (isDevMode()) blurPanel(slider, { set: setAmount, shuffle: shuffle });
 
   layout();
   setupDrag();
