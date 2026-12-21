@@ -15,7 +15,7 @@
 //       [data-fv-play]                        play button (opens the lightbox)
 //       [data-fv-item][data-fv-vimeo="…"] (×n) quote + name + role for each founder; `is-active` on the shown one
 //         img[data-fv-poster] (optional)      still image; without one, Vimeo's own thumbnail is used
-import { gsap } from '../../lib/gsap-global.js';
+import { gsap, SplitText } from '../../lib/gsap-global.js';
 
 const thumbs = new Map(); // vimeo id -> Promise<{ src, ar }>
 
@@ -102,15 +102,47 @@ function initOne(root) {
     el.setAttribute('aria-hidden', i === active ? 'false' : 'true');
   });
 
+  // Caption swap: the old quote, name and role leave line by line upwards through a mask, then the new ones
+  // rise in line by line from below. Lines are split only for the swap and reverted afterwards, so resizing
+  // or font loading never leaves stale line breaks.
+  const swaps = new Map(); // item -> { split, tween }
+
+  function clearSwap(el) {
+    const s = swaps.get(el);
+    if (!s) return;
+    swaps.delete(el);
+    s.tween.kill();
+    s.split.revert();
+    el.classList.remove('fv_is-leaving');
+  }
+
+  function lineSwap(el, dir) {
+    clearSwap(el);
+    const texts = el.querySelectorAll('p, h1, h2, h3, h4, h5, h6');
+    if (!texts.length) return;
+    const split = SplitText.create(texts, { type: 'lines', mask: 'lines', linesClass: 'fv_line' });
+    const out = dir === 'out';
+    if (out) el.classList.add('fv_is-leaving');
+    const tween = out
+      ? gsap.to(split.lines, { yPercent: -110, duration: 0.5, ease: 'power3.in', stagger: 0.05, onComplete: () => clearSwap(el) })
+      : gsap.fromTo(split.lines, { yPercent: 110 }, { yPercent: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07, delay: 0.35, onComplete: () => clearSwap(el) });
+    swaps.set(el, { split, tween });
+  }
+
   function showItem(prev, next) {
     items.forEach((el, i) => {
       el.classList.toggle('is-active', i === next);
       el.setAttribute('aria-hidden', i === next ? 'false' : 'true');
     });
     if (reduce.matches || prev == null) return;
-    // The old quote is hidden by CSS straight away; the new one rises in.
-    gsap.killTweensOf(items[next]);
-    gsap.fromTo(items[next], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', clearProps: 'opacity,transform' });
+    if (!SplitText) {
+      gsap.fromTo(items[next], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', clearProps: 'opacity,transform' });
+      return;
+    }
+    // Any other caption still leaving from a fast earlier click is dropped at once.
+    items.forEach((el, i) => { if (i !== prev && i !== next) clearSwap(el); });
+    lineSwap(items[prev], 'out');
+    lineSwap(items[next], 'in');
   }
 
   function select(i) {

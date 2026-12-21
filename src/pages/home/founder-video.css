@@ -27,6 +27,8 @@
 /* Only the selected founder's quote shows. */
 .fv_ready [data-fv-item]:not(.is-active) { opacity: 0; visibility: hidden; pointer-events: none; }
 .fv_ready [data-fv-item].is-active { opacity: 1; visibility: visible; }
+/* The caption being swapped out stays visible while its lines leave upwards. */
+.fv_ready [data-fv-item].fv_is-leaving { opacity: 1; visibility: visible; }
 
 [data-fv-tab] { cursor: pointer; }
 [data-fv-tab]:focus-visible,
