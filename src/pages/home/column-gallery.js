@@ -360,10 +360,41 @@ export function createColumnGallery(container) {
     return x < r.left + (i + 0.5) * r.width / n ? 1 : -1;
   }
 
+  // Pill text scramble: letters (never symbols) cycle, then settle left to right on the new label.
+  const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+  let scrambleTarget = '';
+  let scrambleTick = null;
+  function scrambleTo(el, text) {
+    if (text === scrambleTarget) return;
+    scrambleTarget = text;
+    if (scrambleTick) { gsap.ticker.remove(scrambleTick); scrambleTick = null; }
+    if (reduce.matches || !el.textContent) { el.textContent = text; return; }
+    const start = gsap.ticker.time;
+    const dur = 0.5;
+    let lastSwap = -1;
+    scrambleTick = function () {
+      const t = gsap.ticker.time - start;
+      if (t >= dur) { el.textContent = text; gsap.ticker.remove(scrambleTick); scrambleTick = null; return; }
+      const step = Math.floor(t / 0.04); // new random letters every 40ms
+      if (step === lastSwap) return;
+      lastSwap = step;
+      let out = '';
+      for (let k = 0; k < text.length; k++) {
+        const c = text[k];
+        const settle = dur * (0.3 + 0.7 * k / text.length);
+        if (t >= settle || !/[a-z]/i.test(c)) { out += c; continue; }
+        const r = LETTERS[Math.floor(Math.random() * 26)];
+        out += c === c.toUpperCase() ? r.toUpperCase() : r;
+      }
+      el.textContent = out;
+    };
+    gsap.ticker.add(scrambleTick);
+  }
+
   // Which column is hovered (resting state only): CSS rolls its label and shows its pill.
   function syncHover() {
     const i = expanded < 0 ? hoverCol : -1;
-    if (i >= 0 && cursorText) cursorText.textContent = pillFor(chapters[i]);
+    if (i >= 0 && cursorText) scrambleTo(cursorText, pillFor(chapters[i]));
     if (i >= 0) container.setAttribute('data-cg-hover', String(i + 1));
     else container.removeAttribute('data-cg-hover');
   }
