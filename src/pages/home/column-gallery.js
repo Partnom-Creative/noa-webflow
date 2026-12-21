@@ -102,7 +102,9 @@ export function createColumnGallery(container) {
   const stagger = toNumber(ds.anmStagger, 0.08);
   const lineAlpha = toNumber(ds.anmLineAlpha, 0.3);
   const trigger = ds.anmTrigger === 'hover' ? 'hover' : 'click';
+  // Pill label: a column's own data-pill, else "View <its title>" (e.g. View the input), else this default.
   const pillText = ds.anmPill || 'Explore';
+  const pillFor = function (ch) { return ch.pill || (ch.title ? 'View ' + ch.title.toLowerCase() : pillText); };
   // Sticky hold: the section stays put for this much extra scroll (in screen heights) before moving on.
   // data-anm-hold="0" turns it off.
   const hold = Math.max(0, toNumber(ds.anmHold, 0.6));
@@ -198,7 +200,7 @@ export function createColumnGallery(container) {
       // Hover pill, just above the label
       const pill = makeEl('span', 'cg_pill', btn);
       pill.setAttribute('aria-hidden', 'true');
-      makeEl('span', 'cg_pill_text', pill).textContent = ch.pill || pillText;
+      makeEl('span', 'cg_pill_text', pill).textContent = pillFor(ch);
       pill.insertAdjacentHTML('beforeend', PILL_ARROW_SVG);
       // Label: one line visible; on hover the line below rolls up and pushes the top one out.
       const label = makeEl('span', 'cg_label', btn);
@@ -361,7 +363,7 @@ export function createColumnGallery(container) {
   // Which column is hovered (resting state only): CSS rolls its label and shows its pill.
   function syncHover() {
     const i = expanded < 0 ? hoverCol : -1;
-    if (i >= 0 && cursorText) cursorText.textContent = chapters[i].pill || pillText;
+    if (i >= 0 && cursorText) cursorText.textContent = pillFor(chapters[i]);
     if (i >= 0) container.setAttribute('data-cg-hover', String(i + 1));
     else container.removeAttribute('data-cg-hover');
   }

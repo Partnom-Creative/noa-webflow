@@ -113,7 +113,7 @@
 }
 .cg_label_text { display: block; height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
 
-/* "Explore" pill, dark frosted glass so it reads on the page colour and on the photos.
+/* Hover pill ("View the input" etc.), square, dark frosted glass so it reads on the page colour and on the photos.
    With a mouse one pill follows the pointer; on touch screens each column shows its own. */
 .cg_pill,
 .cg_cursor {
@@ -122,7 +122,7 @@
   gap: 0.375rem;
   padding: 7px 12px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(24, 28, 22, 0.32);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
