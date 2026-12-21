@@ -166,7 +166,10 @@ function initSlider(root) {
     s.slideW = (w - gap * (s.perView - 1)) / s.perView;
     s.wrapW = s.slideW + gap;
     s.centerOffset = centerMode ? (w - s.slideW) / 2 : 0;
-    var scale = parallax > 0 ? 1 + parallax * 0.15 : 1;
+    // Zoom the images just enough that, on every card fully in view, the drift never shows the card's edge.
+    // (On a card sliding in or out, the uncovered side is the one outside the band, so it stays hidden.)
+    var maxDrift = (((w - s.slideW) / 2) / w) * parallax * 100;
+    var scale = parallax > 0 ? Math.max(1 + parallax * 0.15, 1 + (2 * maxDrift + 4) / s.slideW) : 1;
     slides.forEach(function (slide, i) {
       gsap.set(slide, { width: s.slideW, position: 'absolute', left: 0, top: 0, x: i * s.wrapW, force3D: true });
       if (images[i]) gsap.set(images[i], { scale: scale, force3D: true });
