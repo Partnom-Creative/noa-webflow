@@ -36,7 +36,8 @@ function initOne(root) {
   var imgs = items.map(function (it) { return it.querySelector('.tm_img'); });
   if (!items.length || imgs.some(function (i) { return !i; })) return;
   var intro = root.querySelector('.tm_intro');
-  var btn = root.querySelector('.tm_btn');
+  // The "View team" link (Webflow gives it the shared ec_btn class).
+  var btn = root.querySelector('.tm_btn, .tm_side a, .tm_top .ec_btn');
   var nav = root.querySelector('.tm_nav');
   var metas = [].slice.call(root.querySelectorAll('.tm_name, .tm_role'));
 
@@ -106,8 +107,10 @@ function initOne(root) {
         var rx = geo.cx + geo.radius * Math.sin(a), ry = geo.cy - geo.radius * Math.cos(a);
         var lx = s.x + tx + s.w / 2, ly = s.y + s.h / 2;
         var mx = gsap.utils.interpolate(rx, lx, t), my = gsap.utils.interpolate(ry, ly, t);
+        // The image sits inside the track, which the carousel may have slid by tx: take that off,
+        // so the ring and the trip back to it are right wherever the carousel was left.
         gsap.set(img, {
-          x: mx - s.w * sx / 2 - s.x, y: my - s.h * sy / 2 - s.y,
+          x: mx - s.w * sx / 2 - s.x - tx, y: my - s.h * sy / 2 - s.y,
           scaleX: sx, scaleY: sy, transformOrigin: '0 0', force3D: true,
         });
       });
