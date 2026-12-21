@@ -13,6 +13,8 @@
 //     data-anm-slider-parallax   image drift strength, 0 turns it off, default 1
 //     data-anm-slider-speed      seconds per move, default 0.8
 //     data-anm-slider-autoplay   ms between moves, 0 = off (default)
+//     data-anm-slider-blur       blur on the images in px, 0 turns it off, default 40
+//     data-anm-slider-blur-angle direction of that blur in degrees, 0 = sideways, 90 = up/down, default 160
 //     data-anm-slider-infinite / -pause-hover / -keyboard / -center-mode / -mode (snap|free) / -free-snap
 //   [data-anm-slider-track]      the Collection List's list element
 //   [data-anm-slider-slide]      each Collection Item
@@ -41,6 +43,8 @@ var DEFAULTS = {
   keyboard: true,
   'center-mode': false,
   'free-snap': true,
+  blur: 40,
+  'blur-angle': 160,
 };
 
 function getConfig(el, attr) {
@@ -57,6 +61,54 @@ function slidesPerView(cfg) {
   if (window.matchMedia('(max-width: 479px)').matches) return mobile;
   if (window.matchMedia('(max-width: 991px)').matches) return tablet;
   return desktop;
+}
+
+// The shared one-direction blur filter (blurs along its own x axis), added to the page once.
+function ensureBlurFilter() {
+  var node = document.getElementById('st-blur-node');
+  if (node) return node;
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.style.position = 'absolute';
+  // A big filter region: the blurred layer is turned to the blur angle, so the picture reaches past its box.
+  svg.innerHTML = '<filter id="st-blur" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">' +
+    '<feGaussianBlur id="st-blur-node" stdDeviation="0 0" edgeMode="duplicate"/></filter>';
+  document.body.appendChild(svg);
+  return document.getElementById('st-blur-node');
+}
+
+// Test-only: true when this browser loads local code (localStorage.noaDev), never for site visitors.
+function isDevMode() {
+  try { return !!localStorage.getItem('noaDev'); } catch (e) { return false; }
+}
+
+// Test-only panel: sliders for blur strength and direction, with the attribute values to put in Webflow.
+function blurPanel(slider, setBlur) {
+  var amount = getConfig(slider, 'blur'), angle = getConfig(slider, 'blur-angle');
+  var box = document.createElement('div');
+  box.className = 'st_blur_panel';
+  box.innerHTML =
+    '<strong>Story image blur</strong>' +
+    '<label>Strength <output data-k="a"></output><input type="range" min="0" max="40" step="0.5" data-k="a"></label>' +
+    '<label>Direction <output data-k="d"></output><input type="range" min="0" max="180" step="1" data-k="d"></label>' +
+    '<code></code>';
+  var ia = box.querySelector('input[data-k="a"]'), id = box.querySelector('input[data-k="d"]');
+  var oa = box.querySelector('output[data-k="a"]'), od = box.querySelector('output[data-k="d"]');
+  var code = box.querySelector('code');
+  ia.value = amount; id.value = angle;
+  function update() {
+    oa.textContent = ia.value + 'px';
+    od.textContent = id.value + '°';
+    code.textContent = 'data-anm-slider-blur="' + ia.value + '"  data-anm-slider-blur-angle="' + id.value + '"';
+    setBlur(ia.value, id.value);
+  }
+  ia.addEventListener('input', update);
+  id.addEventListener('input', update);
+  document.body.appendChild(box);
+  update();
 }
 
 function setLinks(root) {
@@ -305,6 +357,35 @@ function initSlider(root) {
     if (document.hidden) stopAuto();
     else if (!s.dragging) startAuto();
   });
+
+  // Directional blur on the card images. SVG blurs only along x or y, so for any angle each image sits in
+  // two layers: the outer one is turned to the angle and blurred along its own x, the inner one turns the
+  // picture back. The result is the picture, upright, smeared along the angle. One shared filter.
+  var blurNode = ensureBlurFilter();
+  var blurLayers = [];
+  images.forEach(function (img) {
+    if (!img) return;
+    var outer = document.createElement('div');
+    var inner = document.createElement('div');
+    outer.className = 'st_blur_o';
+    inner.className = 'st_blur_i';
+    img.parentNode.insertBefore(outer, img);
+    outer.appendChild(inner);
+    inner.appendChild(img);
+    blurLayers.push([outer, inner]);
+  });
+  function setBlur(amount, angle) {
+    amount = Math.max(0, +amount || 0);
+    angle = +angle || 0;
+    blurNode.setAttribute('stdDeviation', amount + ' 0');
+    slider.classList.toggle('has-blur', amount > 0);
+    blurLayers.forEach(function (l) {
+      l[0].style.transform = angle ? 'rotate(' + angle + 'deg)' : '';
+      l[1].style.transform = angle ? 'rotate(' + -angle + 'deg)' : '';
+    });
+  }
+  setBlur(getConfig(slider, 'blur'), getConfig(slider, 'blur-angle'));
+  if (isDevMode()) blurPanel(slider, setBlur);
 
   layout();
   setupDrag();
