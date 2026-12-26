@@ -80,7 +80,6 @@ export function initStoryToc(body) {
     if (end > 0 && scrollY >= end - 2) now = heads.length - 1;
     if (now === active) return;
     active = now;
-    nav.classList.toggle('is-reading', now >= 0);
     links.forEach((link, i) => {
       link.classList.toggle('is-active', i === now);
       if (i === now) link.setAttribute('aria-current', 'true');

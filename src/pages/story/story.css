@@ -8,6 +8,7 @@
   --sy-ink-soft: #5e5d59;
   --sy-ink-faint: #87867f;
   --sy-line: #dedcd1;
+  --sy-dim: #bdbcb5;
   --sy-grow: calc((100vw - 390px) / 1530);
 }
 
@@ -162,15 +163,13 @@
   }
   .sy_toc::-webkit-scrollbar { display: none; }
 
-  /* While reading, only the current section is dark. */
-  .sy_toc.is-reading .sy_toc_link:not(.is-active) .sy_toc_text { color: var(--sy-ink-soft); }
-  .sy_toc.is-reading .sy_toc_link:not(.is-active) .sy_toc_num { color: var(--sy-ink-faint); }
+  /* Only the current section is dark, the rest are very dim. */
+  .sy_toc_link:not(.is-active) :is(.sy_toc_num, .sy_toc_text) { color: var(--sy-dim); }
   .sy_toc_link.is-active .sy_toc_num { color: var(--sy-ink); }
 }
 
 @media (hover: hover) {
   .sy_body a:hover { color: var(--sy-ink-faint); }
-  .sy_toc .sy_toc_list:hover .sy_toc_link:not(:hover) :is(.sy_toc_num, .sy_toc_text) { color: var(--sy-ink-faint); }
   .sy_toc .sy_toc_list .sy_toc_link:hover :is(.sy_toc_num, .sy_toc_text) { color: var(--sy-ink); }
 }
 
