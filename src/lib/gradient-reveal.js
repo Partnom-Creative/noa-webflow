@@ -8,7 +8,8 @@
 // The sweep covers the whole block, so two lines or a paragraph come in as one shape.
 // Optional attributes on the same element:
 //   data-anm-reveal-duration  seconds (1.4)
-//   data-anm-reveal-delay     seconds (0)
+//   data-anm-reveal-delay     300 or 300ms = milliseconds, 0.3 or 0.3s = seconds (0). A bare number of 10
+//                             or more is read as milliseconds
 //   data-anm-reveal-soft      how wide the gradient is, 0.05 to 2, as a share of the text (0.5)
 //   data-anm-reveal-color     leading colour (#5f8a4a), or  none  for a plain fade
 //   data-anm-reveal-ease      any GSAP ease (sine.inOut)
@@ -17,7 +18,8 @@
 //                             the screen on scroll up, and plays again on the way back down
 // The final colour is the element's own, so it works on light and dark sections.
 // Elements holding images, video, icons or buttons get the fade without the leading colour.
-// From code:  el.anmReveal.play()  el.anmReveal.reset()   (attributes are read again on each play)
+// From code:  el.anmReveal.play()  .reset()  .hide() (sweeps back out)  .finish() (attributes are read again
+// on each play). Set el.anmReveal.held = true to stop scrolling from playing it (the pinned team section).
 import { gsap } from './gsap-global.js';
 
 export var DEFAULTS = { dir: '125', duration: 1.4, delay: 0, soft: 0.5, color: '#5f8a4a', ease: 'sine.inOut', start: 70 };
@@ -29,6 +31,13 @@ function num(value, fallback) {
   return isNaN(n) ? fallback : n;
 }
 
+function toSeconds(value, fallback) {
+  var n = num(value, NaN);
+  if (isNaN(n)) return fallback;
+  if (/ms\s*$/i.test(value)) return n / 1000;
+  return !/s\s*$/i.test(value) && n >= 10 ? n / 1000 : n;
+}
+
 export function toAngle(dir) {
   return dir in ANGLES ? ANGLES[dir] : num(dir, num(DEFAULTS.dir, 90));
 }
@@ -38,7 +47,7 @@ function read(el) {
   return {
     angle: toAngle((el.getAttribute('data-anm-reveal') || DEFAULTS.dir).trim()),
     duration: Math.max(0.01, num(get('duration'), DEFAULTS.duration)),
-    delay: Math.max(0, num(get('delay'), DEFAULTS.delay)),
+    delay: Math.max(0, toSeconds(get('delay'), DEFAULTS.delay)),
     soft: Math.min(2, Math.max(0.05, num(get('soft'), DEFAULTS.soft))),
     color: get('color') || DEFAULTS.color,
     ease: get('ease') || DEFAULTS.ease,
@@ -76,7 +85,7 @@ export function setSweep(box, config, whole) {
   });
 }
 
-function initOne(el) {
+export function initReveal(el) {
   if (el.anmReveal) return;
   // These have their own entrance on the same letters.
   if (el.matches('[data-anm-reveal="off"], [data-anm-text-fill], [data-anm-counter], [data-anm-count]')) {
@@ -93,28 +102,37 @@ function initOne(el) {
     el.appendChild(box);
   }
 
-  var tween = null, shown = false;
+  var tween = null, shown = false, hiding = false;
   function finish() {
     if (tween) { tween.kill(); tween = null; }
-    shown = true;
+    shown = true; hiding = false;
     box.setAttribute('data-anm-reveal-done', ''); // back to plain text: sharp, selectable, any nested colours
   }
   function reset() {
     if (tween) { tween.kill(); tween = null; }
-    shown = false;
+    shown = false; hiding = false;
     box.removeAttribute('data-anm-reveal-done');
     gsap.set(box, { '--gr-p': 0 });
   }
+  function progress() { return parseFloat(getComputedStyle(box).getPropertyValue('--gr-p')) || 0; }
   function play() {
+    var from = hiding ? progress() : 0; // turned round halfway out: carry on from there
     reset();
     shown = true;
     var config = read(el);
     setSweep(box, config);
-    tween = gsap.fromTo(box, { '--gr-p': 0 }, {
-      '--gr-p': 1, duration: config.duration, delay: config.delay, ease: config.ease, onComplete: finish,
+    tween = gsap.fromTo(box, { '--gr-p': from }, {
+      '--gr-p': 1, duration: config.duration * (1 - from), delay: from ? 0 : config.delay, ease: config.ease, onComplete: finish,
     });
   }
-  el.anmReveal = { play: play, reset: reset, finish: finish };
+  function hide() {
+    if (!shown) return;
+    var from = box.hasAttribute('data-anm-reveal-done') ? 1 : progress();
+    reset();
+    hiding = true;
+    tween = gsap.fromTo(box, { '--gr-p': from }, { '--gr-p': 0, duration: read(el).duration * 0.4 * from, ease: 'sine.inOut', onComplete: reset });
+  }
+  var api = el.anmReveal = { play: play, reset: reset, hide: hide, finish: finish, held: false };
   reset();
   el.setAttribute('data-anm-reveal-ready', '');
 
@@ -122,7 +140,7 @@ function initOne(el) {
   // above or around the element can't throw it off. The huge top margin counts "scrolled past" as in.
   var config = read(el);
   var enter = function (entry) {
-    if (shown) return;
+    if (shown || api.held) return;
     if (entry.boundingClientRect.bottom <= 0) finish(); // already above the screen (page opened further down)
     else play();
   };
@@ -134,7 +152,7 @@ function initOne(el) {
   new IntersectionObserver(function (entries) {
     var entry = entries[entries.length - 1], top = entry.boundingClientRect.top;
     if (!entry.isIntersecting) {
-      if (shown && !config.once && top > 0) reset();
+      if (shown && !api.held && !config.once && top > 0) reset();
       return;
     }
     // Close to the end of the page it may never reach the start line, so play as soon as it shows.
@@ -149,6 +167,6 @@ export function initGradientReveals(root) {
     els.forEach(function (el) { el.setAttribute('data-anm-reveal-ready', ''); });
     return;
   }
-  var run = function () { els.forEach(initOne); };
+  var run = function () { els.forEach(initReveal); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
 }

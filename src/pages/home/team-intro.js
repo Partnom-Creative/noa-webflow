@@ -2,12 +2,15 @@
 // The section pins; the team portraits sit upright in a ring and turn as you scroll, then fly
 // into their slots in the carousel row in one smooth go, rightmost first and the first slot
 // last, with a short overlap between them. No text shows during the ring:
-// once every portrait has landed, the title, intro, button, names and arrows stagger in.
+// once every portrait has landed, the title and intro sweep in with the site's gradient reveal
+// (lib/gradient-reveal.js; its data-anm-reveal-* attributes work on both), then the button, names
+// and arrows fade in. On phones the title and intro play the same reveal as they scroll into view.
 // Scrubbed, so it runs backwards on scroll up. Tablet and up only: phones and reduced motion get the carousel straight away.
 // Landing works like Flip: each portrait's real slot is measured, and the image is moved there
 // from the ring with transforms, so it lands exactly on its place in the row.
 // Motion is squish and stretch only: portraits stretch while the ring turns fast and ease back.
-import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
+import { gsap, ScrollTrigger } from '../../lib/gsap-global.js';
+import { initReveal } from '../../lib/gradient-reveal.js';
 
 var MEDIA = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
 var PIN_LENGTH = '+=320%';   // scroll distance the pin lasts
@@ -18,6 +21,7 @@ var SPIN_DEG = 200;          // how far the ring turns over the whole intro
 var LAND_STAGGER = 0.025;    // delay between portraits leaving the ring (share of the scroll)
 var STAGGER_BUDGET = 0.14;   // most scroll all the delays may use together, so a bigger team still lands slowly
 var REVEAL_AT = 0.74;        // text comes in here, with the section still pinned so it can be read
+var INTRO_DELAY = '300ms';   // the intro follows the title; data-anm-reveal-delay on it wins
 var RING_H = 0.2;            // portrait height in the ring, share of the screen height
 var EDGE = 24;
 var TOP_SAFE = 80;           // room kept clear for the fixed nav at the top
@@ -41,6 +45,16 @@ function initOne(root) {
   var nav = root.querySelector('.tm_nav');
   var metas = [].slice.call(root.querySelectorAll('.tm_name, .tm_role'));
 
+  var texts = [];
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (intro && !intro.hasAttribute('data-anm-reveal-delay')) intro.setAttribute('data-anm-reveal-delay', INTRO_DELAY);
+    [title, intro].filter(Boolean).forEach(function (el) {
+      if (!el.hasAttribute('data-anm-reveal')) el.setAttribute('data-anm-reveal', '');
+      initReveal(el);
+      if (el.anmReveal) texts.push(el.anmReveal);
+    });
+  }
+
   // Portraits that start off screen in the row are on screen in the ring, so load them now.
   imgs.forEach(function (img) { img.loading = 'eager'; });
 
@@ -51,17 +65,10 @@ function initOne(root) {
     gsap.set(items, { position: 'relative' });
     var flex = 0, lastAngle = null, lastT = 0, ticking = false, shown = false;
 
-    // Text reveal, played once the portraits have landed (and reversed if you scroll back up).
-    // Words and lines rise out of a mask; easing is ease-out only, no overshoot.
-    var splits = [];
-    function split(el, type) {
-      var sp = new SplitText(el, { type: type, mask: 'lines', linesClass: 'tm_line', wordsClass: 'tm_word' });
-      splits.push(sp);
-      return sp;
-    }
+    // Text, played once the portraits have landed (and taken out again if you scroll back up).
+    // The title and intro are on screen for the whole pin, so this decides when they play, not the scroll.
+    texts.forEach(function (t) { t.held = true; t.reset(); });
     var reveal = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
-    reveal.from(split(title, 'lines,words').words, { yPercent: 110, duration: 0.9, stagger: 0.07 }, 0);
-    if (intro) reveal.from(split(intro, 'lines').lines, { yPercent: 110, duration: 0.8, stagger: 0.08 }, 0.25);
     if (btn) reveal.from(btn, { autoAlpha: 0, y: 16, duration: 0.6 }, 0.55);
     if (metas.length) reveal.from(metas, { autoAlpha: 0, y: 10, duration: 0.5, stagger: 0.04 }, 0.35);
     if (nav) reveal.from(nav, { autoAlpha: 0, duration: 0.5 }, 0.7);
@@ -118,6 +125,7 @@ function initOne(root) {
       var landed = p >= REVEAL_AT;
       if (landed !== shown) {
         shown = landed;
+        texts.forEach(function (t) { if (landed) t.play(); else t.hide(); });
         if (landed) reveal.timeScale(1).play(); else reveal.timeScale(2.5).reverse();
       }
     }
@@ -163,7 +171,7 @@ function initOne(root) {
       st.kill();
       tl.kill();
       reveal.kill();
-      splits.forEach(function (sp) { sp.revert(); });
+      texts.forEach(function (t) { t.held = false; t.finish(); });
       gsap.set(imgs, { clearProps: 'transform,transformOrigin' });
       gsap.set(items, { clearProps: 'position,zIndex' });
       gsap.set([btn, nav].concat(metas).filter(Boolean), { clearProps: 'opacity,visibility,transform' });
@@ -174,11 +182,11 @@ function initOne(root) {
 }
 
 export function initTeamIntro() {
-  if (!gsap || !ScrollTrigger || !SplitText) return;
+  if (!gsap || !ScrollTrigger) return;
   var run = function () {
     [].forEach.call(document.querySelectorAll('[data-anm-team]'), initOne);
     ScrollTrigger.refresh();
   };
-  // Lines are split by the real font, so wait for it.
+  // The portraits' slots depend on how the text wraps, so wait for the real font.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
 }
