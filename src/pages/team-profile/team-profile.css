@@ -21,3 +21,14 @@
   padding-bottom: 0.2em;
   margin-bottom: -0.2em;
 }
+
+/* Dotted arrow after "LinkedIn", as tall as the capitals (same size rule as the home page pill). */
+.tp_linkedin_text { white-space: nowrap; }
+.tp_linkedin_icon {
+  display: inline-block;
+  width: auto;
+  height: 0.71em;
+  aspect-ratio: 25 / 24;
+  margin-left: 0.5em;
+  vertical-align: baseline;
+}

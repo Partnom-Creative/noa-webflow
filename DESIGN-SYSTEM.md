@@ -180,7 +180,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 
 | Component | Root | Notes |
 |---|---|---|
-| Profile hero | `tp_hero_wrap` | Split hero (layout and load animation follow brandonyasin.com's case page). `tp_hero_contain u-site-padding` > `tp_hero_layout` (14 cols, 8px gap) > `tp_hero_info` (cols 1-8, pinned while the right side scrolls: `tp_back` pill, then at the bottom `tp_hero_text` > `tp_name u-text-style-display-large` (h1) + `tp_hero_meta` > two `tp_hero_cell`: Team group / Role + `tp_linkedin` > `tp_linkedin_text`, all `u-text-style-label-small`) + `tp_hero_right` (cols 9-14) > `tp_hero_media` > `tp_hero_img` (Photo, one screen tall) + `tp_hero_desc` > `tp_about_text u-text-style-h3` (About), `tp_quote u-text-style-h4` (Quote, 50%). Tablet: one column in the right half, photo first; mobile: full width. Text rises line by line (`profile-intro.js`, `data-tp-title` / `-meta` / `-tags` / `-copy`). Empty fields are taken out by `team-profile.js`. |
+| Profile hero | `tp_hero_wrap` | Split hero (layout and load animation follow brandonyasin.com's case page). `tp_hero_contain u-site-padding` > `tp_hero_layout` (14 cols, 8px gap) > `tp_hero_info` (cols 1-8, pinned while the right side scrolls: `tp_back` pill, then at the bottom `tp_hero_text` > `tp_name u-text-style-display-large` (h1) + `tp_hero_meta` > two `tp_hero_cell`: Team group / Role + `tp_linkedin` > `tp_linkedin_text` (dotted arrow added by `team-profile.js`), all `u-text-style-label-small`) + `tp_hero_right` (cols 9-14) > `tp_hero_media` > `tp_hero_img` (Photo, one screen tall) + `tp_hero_desc` > `tp_about_text u-text-style-h3` (About), `tp_quote u-text-style-h4` (Quote, 50%). Tablet: one column in the right half, photo first; mobile: full width. Text rises line by line (`profile-intro.js`, `data-tp-title` / `-meta` / `-tags` / `-copy`). Empty fields are taken out by `team-profile.js`. |
 | Articles and press | `tp_press_wrap` | Reuses `co_more_head` / `co_more_title` / `co_more_line` and the `co_more_card` card (`co_more_img` pair, `co_more_name`, `co_more_slug`) inside the person's **Articles and press** list (`co_more_list` > `tp_press_item`). Cards link to the company page; section hidden when empty. |
 
 Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.
@@ -190,6 +190,15 @@ Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<sl
 Renames done on 2026-12-09 are listed in `scripts/lumos/rename-map.json`.
 
 ---
+
+## 5b. Arrows
+
+noa's official arrow is the dotted, up-right one in `src/lib/dotted-arrow.js`. Wherever a design needs an arrow, use it: `dottedArrow('<block>_icon')`. Never draw another arrow or chevron, or paste a new SVG.
+
+- Next to text: as tall as the capitals (`height: 0.71em; width: auto; aspect-ratio: 25 / 24`). On its own in a row: 25 x 24px.
+- It takes the text colour (`currentColor`).
+- Used in: home page column pill (`cg_pill_icon`), Team list rows (`tl_arrow_icon`), profile LinkedIn link (`tp_linkedin_icon`). Company story rows (`co_row_arrow`) draw the same shape at a large size.
+- Still the old chevron, from before this rule: Team and Stories prev/next buttons (`tm_arrow`, `st_arrow`) and the "View team" button (`tm_btn`).
 
 ## 6. Edge cases (outside Lumos on purpose)
 

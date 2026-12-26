@@ -2,7 +2,8 @@
 //
 // Markup lives in the Designer (Team Template page):
 //   [data-tp-back]                  Back pill: browser back when the visitor came from this site, else /team
-//   [data-tp-linkedin]              LinkedIn field; taken out when empty, opens in a new tab
+//   [data-tp-linkedin]              LinkedIn field; taken out when empty, opens in a new tab,
+//                                   gets the dotted arrow after its text
 //   [data-tp-quote]                 Quote field; taken out when empty
 //   [data-tp-group]                 Team group field; taken out when empty
 //   [data-tp-about]                 About + Quote under the photo; taken out when both are empty
@@ -11,6 +12,7 @@
 //       [data-tp-press-slug]          hidden company slug; the card links to /case-studies/<slug>
 //   The press section is taken out when no companies are picked.
 import { $, $$ } from '../../lib/dom.js';
+import { dottedArrow } from '../../lib/dotted-arrow.js';
 
 const isEmpty = (el) => !el || el.classList.contains('w-dyn-bind-empty') || !el.textContent.trim();
 const drop = (el) => { if (el && el.parentNode) el.parentNode.removeChild(el); };
@@ -29,7 +31,12 @@ export function initTeamProfile() {
   if (linkedin) {
     const href = linkedin.getAttribute('href') || '';
     if (!href || href === '#') drop(linkedin);
-    else { linkedin.target = '_blank'; linkedin.rel = 'noopener'; }
+    else {
+      linkedin.target = '_blank';
+      linkedin.rel = 'noopener';
+      // Inside the text, so it rises in with the word (profile-intro.js).
+      linkedin.querySelector('.tp_linkedin_text')?.insertAdjacentHTML('beforeend', dottedArrow('tp_linkedin_icon'));
+    }
   }
 
   const group = $('[data-tp-group]');

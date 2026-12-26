@@ -1,4 +1,5 @@
-// The client's dotted arrow (up right). Dots take the text colour of whatever it sits in.
+// noa's official arrow (up right). Use it wherever the site needs an arrow; see DESIGN-SYSTEM.md, Arrows.
+// Dots take the text colour of whatever it sits in.
 export const dottedArrow = (className) =>
   `<svg class="${className}" width="25" height="24" viewBox="0 0 25 24" fill="none" aria-hidden="true">` +
   '<circle cx="2.31023" cy="21.8234" r="2.1762" fill="currentColor"/>' +
