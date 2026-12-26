@@ -11,16 +11,44 @@
   --sy-grow: calc((100vw - 390px) / 1530);
 }
 
-/* ---- Title (h1) ---- */
-.sy_hero_wrap .sy_title {
-  max-width: 45ch;
+/* ---- Header: date + category, title, author, all centred (story.js puts them in that order) ----
+   The title keeps the size of its u-text-style-h2 class. */
+.sy_hero_wrap .sy_meta {
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 64px;
+}
+.sy_hero_wrap .sy_meta_item {
+  margin: 0;
   color: var(--sy-ink);
   font-family: neue-haas-grotesk-text, sans-serif;
-  font-size: clamp(25px, 25px + 11 * var(--sy-grow), 36px);
-  font-weight: 700;
-  line-height: 1.14;
+  font-size: 14px;
+  line-height: 1.5;
   letter-spacing: 0;
+  text-transform: none;
+}
+.sy_hero_wrap .sy_meta [data-sy-meta='category'] { color: var(--sy-ink-soft); }
+.sy_hero_wrap .sy_title {
+  max-width: 15em;
+  margin: 32px auto 0;
+  color: var(--sy-ink);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  text-align: center;
   text-wrap: balance;
+}
+.sy_hero_wrap .sy_byline {
+  margin-top: 32px;
+  font-size: clamp(16px, 16px + var(--sy-grow), 17px);
+  text-align: center;
+}
+.sy_hero_wrap .sy_media { margin-top: 64px; }
+
+@media screen and (max-width: 767px) {
+  .sy_hero_wrap .sy_meta { margin-top: 40px; }
+  .sy_hero_wrap .sy_title,
+  .sy_hero_wrap .sy_byline { margin-top: 24px; }
+  .sy_hero_wrap .sy_media { margin-top: 40px; }
 }
 
 /* ---- Rich text ---- */
