@@ -1,26 +1,35 @@
 // Preview card for the outside links in a story: shows on hover, and on keyboard focus.
 // The titles, texts and images come from link-previews.json, made by scripts/link-previews.mjs. It is loaded
-// the first time a link is hovered. A link that is not in there gets the site name and address only.
+// the first time a link is hovered. The card itself, [data-sy-preview], is an element on the Stories template in
+// Webflow: its whole look is set there. Here it only gets its content, its place and showing/hiding. A link that is not in there gets the site name and address only.
 const GAP = 8;
 const EDGE = 16;
 const NAV = 96; // space the fixed nav takes at the top
 
+const PARTS = { img: 'img', text: 'div', site: 'div', title: 'div', desc: 'div' };
+
 export function initLinkPreviews(body) {
+  const card = document.querySelector('[data-sy-preview]');
+  if (!card) return;
+  // Keep the empty parts with their classes, and take the sample content out.
+  const parts = {};
+  Object.entries(PARTS).forEach(([name, tag]) => {
+    const sample = card.querySelector(`.sy_preview_${name}`);
+    parts[name] = sample ? sample.cloneNode(false) : document.createElement(tag);
+    parts[name].classList.add(`sy_preview_${name}`);
+  });
+  ['src', 'srcset', 'sizes', 'loading'].forEach((name) => parts.img.removeAttribute(name));
+  card.replaceChildren();
+
   if (!matchMedia('(hover: hover)').matches) return;
   const links = [...body.querySelectorAll('a[href^="http"]')].filter((a) => a.hostname !== location.hostname);
   if (!links.length) return;
 
-  const card = document.createElement('div');
-  card.className = 'sy_preview';
-  card.setAttribute('aria-hidden', 'true');
-  body.parentElement.append(card);
-
   let data;
   const load = () => (data ||= import('./link-previews.json').then((m) => m.default, () => ({})));
 
-  const add = (parent, tag, name, text) => {
-    const el = document.createElement(tag);
-    el.className = name;
+  const add = (parent, name, text) => {
+    const el = parts[name].cloneNode(false);
     if (text) el.textContent = text;
     parent.append(el);
     return el;
@@ -29,23 +38,23 @@ export function initLinkPreviews(body) {
   function fill(link, info) {
     card.replaceChildren();
     if (info?.i) {
-      const img = add(card, 'img', 'sy_preview_img');
+      const img = add(card, 'img');
       img.alt = '';
       img.referrerPolicy = 'no-referrer';
       img.onerror = () => img.remove();
       img.src = info.i;
     }
-    const text = add(card, 'div', 'sy_preview_text');
+    const text = add(card, 'text');
     const site = link.hostname.replace(/^www\./, '');
     if (info) {
-      add(text, 'div', 'sy_preview_site', site);
-      add(text, 'div', 'sy_preview_title', info.t);
-      if (info.d) add(text, 'div', 'sy_preview_desc', info.d);
+      add(text, 'site', site);
+      add(text, 'title', info.t);
+      if (info.d) add(text, 'desc', info.d);
     } else {
-      add(text, 'div', 'sy_preview_title', site);
+      add(text, 'title', site);
       let path = link.pathname;
       try { path = decodeURIComponent(path); } catch { /* keep it as it is */ }
-      if (path !== '/') add(text, 'div', 'sy_preview_desc', path);
+      if (path !== '/') add(text, 'desc', path);
     }
   }
 

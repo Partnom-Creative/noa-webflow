@@ -132,35 +132,21 @@
   .sy_toc .sy_toc_list .sy_toc_link:hover :is(.sy_toc_num, .sy_toc_text) { color: var(--sy-ink); }
 }
 
-/* ---- Link preview on hover (link-previews.js): frosted glass ---- */
+/* ---- Link preview on hover (link-previews.js) ----
+   The look (glass, colours, sizes, text) is set in Webflow, on the sy_preview classes of the Stories template.
+   Only what Webflow should not show is here: hidden until hover, placed by the script, long texts cut off. */
 .sy_preview {
   position: fixed;
-  z-index: 1000;
-  box-sizing: border-box;
-  width: 320px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.6);
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.5);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8);
-  backdrop-filter: blur(20px) saturate(1.8);
-  box-shadow: 0 0 0 0.5px rgb(20 20 19 / 0.12), 0 12px 32px rgb(20 20 19 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.7);
-  color: var(--sy-ink);
-  font-family: neue-haas-grotesk-text, sans-serif;
+  right: auto;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.15s ease-out, visibility 0.15s;
 }
 .sy_preview.is-active { opacity: 1; visibility: visible; }
-/* Set in from the edge so the glass shows around it. */
-.sy_preview_img { display: block; width: calc(100% - 16px); margin: 8px 8px 0; aspect-ratio: 1.91; border-radius: 12px; object-fit: cover; background: rgb(20 20 19 / 0.06); }
-.sy_preview_text { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; }
-.sy_preview_site { overflow: hidden; color: rgb(20 20 19 / 0.75); font-family: 'Geist Mono', monospace; font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.sy_preview_site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sy_preview_title,
 .sy_preview_desc { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.sy_preview_title { font-size: 14px; font-weight: 500; line-height: 1.4; }
-.sy_preview_desc { color: rgb(20 20 19 / 0.75); font-size: 13px; line-height: 1.45; }
 
 /* Dotted arrow in the "Read the article" pill, as tall as the capitals. */
 .sy_ext_icon { width: auto; height: 0.71em; aspect-ratio: 25 / 24; margin-left: 0.6em; }
