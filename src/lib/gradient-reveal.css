@@ -1,0 +1,44 @@
+/* Gradient reveal (gradient-reveal.js). A soft gradient sweeps across the element: ahead of it the
+   text is invisible, then it shows green, then settles in its own colour.
+   --gr-p  progress 0-1       --gr-lo / --gr-hi  where the text starts and ends along the sweep
+   --gr-b  softness           --gr-a  angle      --gr-c  colour of the leading edge */
+[data-anm-reveal-part], [data-anm-reveal-mask] {
+  --gr-p: 0; --gr-lo: 0; --gr-hi: 1; --gr-b: .5; --gr-a: 90deg; --gr-c: #5f8a4a;
+  --gr-t: calc((var(--gr-lo) + var(--gr-p) * (var(--gr-hi) - var(--gr-lo) + var(--gr-b)) - var(--gr-b)) * 100%);
+}
+
+/* Text. The padding keeps descenders inside the painted area; the margin cancels it. */
+[data-anm-reveal-part] { display: block; }
+[data-anm-reveal-part="inline"] { display: inline-block; }
+[data-anm-reveal-part]:not([data-anm-reveal-done]) {
+  padding: .25em .1em;
+  margin: -.25em -.1em;
+  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+          background-clip: text;
+  background-image: linear-gradient(var(--gr-a),
+    currentColor var(--gr-t),
+    var(--gr-c) calc(var(--gr-t) + var(--gr-b) * 45%),
+    color-mix(in srgb, var(--gr-c) 85%, transparent) calc(var(--gr-t) + var(--gr-b) * 58%),
+    color-mix(in srgb, var(--gr-c) 50%, transparent) calc(var(--gr-t) + var(--gr-b) * 73%),
+    color-mix(in srgb, var(--gr-c) 15%, transparent) calc(var(--gr-t) + var(--gr-b) * 88%),
+    transparent calc(var(--gr-t) + var(--gr-b) * 100%));
+}
+
+/* Anything else (images, buttons, the counter digits): the same sweep, as a mask. */
+[data-anm-reveal-mask]:not([data-anm-reveal-done]) {
+  --gr-m: linear-gradient(var(--gr-a),
+    #000 var(--gr-t),
+    rgb(0 0 0 / .85) calc(var(--gr-t) + var(--gr-b) * 27%),
+    rgb(0 0 0 / .5) calc(var(--gr-t) + var(--gr-b) * 50%),
+    rgb(0 0 0 / .15) calc(var(--gr-t) + var(--gr-b) * 73%),
+    transparent calc(var(--gr-t) + var(--gr-b) * 100%));
+  -webkit-mask-image: var(--gr-m);
+          mask-image: var(--gr-m);
+}
+
+/* Hidden until the script takes over, so nothing flashes. If the script never comes, it shows after 4s. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-anm-reveal]:not([data-anm-reveal-ready]):not([data-anm-reveal="off"]) { opacity: 0; animation: anm-reveal-failsafe 0s linear 4s forwards; }
+}
+@keyframes anm-reveal-failsafe { to { opacity: 1; } }

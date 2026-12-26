@@ -8,13 +8,19 @@
 //   data-anm-prefix     e.g. $                  data-anm-suffix     e.g. %, m+, " years"
 //   data-anm-decimals   decimal places (0)      data-anm-no-comma   true = no thousands comma
 //   data-anm-scrub      true or seconds         data-anm-end        end point when scrubbing
+//   data-anm-fade       off = no fade in; or a direction, as in lib/gradient-reveal.js (right)
+//   data-anm-fade-duration  seconds (1.1)       data-anm-fade-delay  seconds after the roll starts (0.35)
+//   data-anm-fade-soft  width of the fade (0.8)  data-anm-fade-color  leading colour (#5f8a4a), or none
 //   data-anm-disable    mobile, tablet, landscape, desktop          data-anm-markers  true
 // Changes from the original:
 //   - it resets once the number has left the bottom of the screen on scroll up, then plays again
 //     on the next way down (the original played once). Leaving fully first means no visible jump.
 //   - digits move by a share of their own height, so they stay lined up when the font size changes
+//   - the number is invisible until it plays, then fades in behind the gradient-reveal sweep. The fade
+//     starts a moment after the roll, so the row of zeros it starts from is never seen
 //   - screen readers get the finished text, not the strip of digits
 import { gsap, ScrollTrigger } from '../../lib/gsap-global.js';
+import { DEFAULTS as REVEAL, setSweep, toAngle } from '../../lib/gradient-reveal.js';
 
 var BREAKPOINTS = {
   mobile: '(max-width: 479px)',
@@ -138,6 +144,27 @@ function buildCount(box, tl, config) {
   return draw;
 }
 
+// The same sweep as data-anm-reveal, as a mask (the digits move, so they can't carry a text gradient).
+// The leading colour is done per character, timed to when the sweep reaches it.
+function addFade(el, box, tl) {
+  var d = el.dataset;
+  if (d.anmFade === 'off' || d.anmFade === 'false') return;
+  var duration = num(d.anmFadeDuration, 1.1);
+  var delay = num(d.anmFadeDelay, 0.35);
+  var color = d.anmFadeColor || REVEAL.color;
+  var angle = toAngle(d.anmFade || REVEAL.dir);
+  box.setAttribute('data-anm-reveal-mask', '');
+  setSweep(box, { angle: angle, soft: num(d.anmFadeSoft, 0.8), color: color }, true);
+  tl.fromTo(box, { '--gr-p': 0 }, { '--gr-p': 1, duration: duration, ease: REVEAL.ease }, delay);
+  if (color === 'none') return;
+  var parts = [].slice.call(box.querySelectorAll('[data-anm-counter-part="prefix"], [data-anm-counter-part="sign"], [data-anm-counter-part="digit-wrap"], [data-anm-counter-part="comma"], [data-anm-counter-part="decimal"], [data-anm-counter-part="suffix"]'));
+  if (!parts.length) parts = [box];
+  if (Math.sin(angle * Math.PI / 180) < 0) parts.reverse(); // sweeping to the left
+  tl.fromTo(parts, { color: color }, {
+    color: getComputedStyle(el).color, duration: duration * 0.7, ease: 'sine.inOut', stagger: duration * 0.4 / parts.length,
+  }, delay + duration * 0.25);
+}
+
 function initOne(el) {
   if (el.hasAttribute('data-anm-counter-ready') || isDisabled(el)) return;
   var config = getConfig(el);
@@ -151,6 +178,7 @@ function initOne(el) {
   var tl = gsap.timeline({ paused: true, onComplete: function () { emit('anm-counter-complete'); } });
   var box = mount(el, el.textContent.trim() || format(target, config));
   var redraw = (config.mode === 'count' ? buildCount : buildRoll)(box, tl, config);
+  addFade(el, box, tl);
 
   // Inside the team section, which pins: the start points must include the pinned distance.
   // refreshPriority makes them measure after that pin, which is created later (team-intro.js);
