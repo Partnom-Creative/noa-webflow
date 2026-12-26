@@ -1,7 +1,7 @@
 /* Team profile. Layout lives on the tp_* classes in Webflow; this file only holds what the
    load animation needs (profile-intro.js). */
 
-/* Hidden until the script has split the text, so nothing flashes before it rises.
+/* Hidden until the script has taken over, so nothing flashes before it animates.
    If the script never runs, the text shows by itself after 3s. */
 [data-tp-title],
 [data-tp-meta],
