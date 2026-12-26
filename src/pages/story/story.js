@@ -2,13 +2,13 @@
 //
 // Markup lives in the Designer (Stories Template page):
 //   [data-sy-back]     Back pill: browser back when the visitor came from this site, else the home page
-//   [data-sy-meta]     Category, Date, Author; each is taken out when empty. Date and Category go above the
-//                      title, Author ("By ...") below it
+//   [data-sy-meta]     Category, Date, Author; each is taken out when empty
 //   [data-sy-media]    Header Image, then Card Image as fallback; the unused one is taken out
 //   [data-sy-body]     Body rich text; taken out when empty. Its headings become the section links (story-toc.js)
 //   [data-sy-ext]      "Read the article" link to External Link, new tab; taken out when there is none
 import { $, $$ } from '../../lib/dom.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
+import { initLinkPreviews } from './link-previews.js';
 import { initStoryToc, sectionHeadings } from './story-toc.js';
 
 const drop = (el) => el?.remove();
@@ -29,23 +29,6 @@ function tidy(body) {
   });
 }
 
-// Header order: date + category, title, author.
-function arrangeHeader() {
-  const title = $('.sy_title');
-  const meta = $('.sy_meta');
-  if (!title || !meta) return;
-  const author = $('[data-sy-meta="author"]', meta);
-  if (author) {
-    author.textContent = `By ${author.textContent.trim()}`;
-    author.classList.add('sy_byline');
-    title.after(author);
-  }
-  const date = $('[data-sy-meta="date"]', meta);
-  if (date) meta.prepend(date);
-  if (meta.children.length) title.before(meta);
-  else drop(meta);
-}
-
 export function initStory() {
   const back = $('[data-sy-back]');
   back?.addEventListener('click', (e) => {
@@ -55,7 +38,6 @@ export function initStory() {
   });
 
   $$('[data-sy-meta]').filter(isEmpty).forEach(drop);
-  arrangeHeader();
 
   const media = $('[data-sy-media]');
   if (media) {
@@ -77,6 +59,7 @@ export function initStory() {
   body?.querySelectorAll('a[href^="http"]').forEach((a) => {
     if (a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
   });
+  if (body) initLinkPreviews(body);
 
   const ext = $('[data-sy-ext]');
   if (ext) {

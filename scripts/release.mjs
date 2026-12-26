@@ -17,6 +17,9 @@ const tag = `v${next}`;
 const remote = sh('git remote get-url origin');
 const repo = remote.replace(/^.*github\.com[:/]/, '').replace(/\.git$/, '');
 
+// Previews for links in new stories. Never blocks a release.
+try { execSync('node scripts/link-previews.mjs', { stdio: 'inherit', timeout: 180000 }); } catch { console.warn('Link previews not refreshed.'); }
+
 execSync('node build.mjs', { stdio: 'inherit' });
 pkg.version = next;
 writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
