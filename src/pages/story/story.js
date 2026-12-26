@@ -4,13 +4,29 @@
 //   [data-sy-back]     Back pill: browser back when the visitor came from this site, else the home page
 //   [data-sy-meta]     Category, Date, Author; each is taken out when empty
 //   [data-sy-media]    Header Image, then Card Image as fallback; the unused one is taken out
-//   [data-sy-body]     Body rich text; taken out when empty
+//   [data-sy-body]     Body rich text; taken out when empty. Its headings become the section links (story-toc.js)
 //   [data-sy-ext]      "Read the article" link to External Link, new tab; taken out when there is none
 import { $, $$ } from '../../lib/dom.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
+import { initStoryToc, sectionHeadings } from './story-toc.js';
 
 const drop = (el) => el?.remove();
 const isEmpty = (el) => el.classList.contains('w-dyn-bind-empty') || !el.textContent.trim();
+
+// Imported stories have line breaks at the start or end of paragraphs and headings, which show up as uneven
+// gaps. Take those out, and drop blocks left with nothing in them.
+function tidy(body) {
+  const blank = (n) => n.nodeName === 'BR' || (n.nodeType === 3 && !n.textContent.trim());
+  const trim = (el, edge) => {
+    while (el[edge] && blank(el[edge])) el[edge].remove();
+    if (el[edge]?.nodeType === 1 && /^(STRONG|EM|B|I|SPAN)$/.test(el[edge].nodeName)) trim(el[edge], edge);
+  };
+  body.querySelectorAll('p, h1, h2, h3, h4, h5, h6').forEach((el) => {
+    trim(el, 'firstChild');
+    trim(el, 'lastChild');
+    if (!el.textContent.trim() && !el.querySelector('img, iframe')) el.remove();
+  });
+}
 
 export function initStory() {
   const back = $('[data-sy-back]');
@@ -32,6 +48,13 @@ export function initStory() {
 
   const body = $('[data-sy-body]');
   if (body && !body.textContent.trim() && !body.querySelector('img, iframe')) drop(body);
+  else if (body) {
+    tidy(body);
+    // Stories whose sections are h3s or h4s get the same section heading look as the ones that use h2.
+    const top = sectionHeadings(body).map((h) => h.localName).sort()[0];
+    if (top === 'h3' || top === 'h4') body.classList.add(`is-top-${top}`);
+    initStoryToc(body);
+  }
   body?.querySelectorAll('a[href^="http"]').forEach((a) => {
     if (a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
   });

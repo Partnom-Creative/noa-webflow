@@ -5,7 +5,7 @@ The single source of truth for class and variable names on the noa Webflow site.
 
 We follow [Lumos](https://github.com/lumosframework/skill) by Timothy Ricks for **naming and structure**, adapted to the way noa is already designed. Nothing was changed visually when we switched: every rename was checked element by element against the live page before and after.
 
-Last updated: 2026-12-26 (pitch headline over the footer scene)
+Last updated: 2026-12-26 (story text style and section links)
 
 ---
 
@@ -188,7 +188,8 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Component | Root | Notes |
 |---|---|---|
 | Story header | `sy_hero_wrap` | `sy_hero_contain u-site-padding` > `tp_back` pill, `sy_title u-text-style-h2` (h1, Name), `sy_meta` > three `sy_meta_item u-text-style-label-small` (Category, Date, Author; empty ones are taken out), `sy_media` > `sy_img` pair (Header Image, then Card Image as fallback). |
-| Story text | `sy_body_wrap` | `sy_body_contain u-site-padding` > `sy_body_layout` (720px, centred) > `sy_body u-text-style-large` (Body rich text; headings, lists and figures inside are styled in `story.css`) + a second `tp_back` pill "Read the article" (External Link, new tab, dotted arrow; taken out when the story has none). |
+| Story text | `sy_body_wrap` | `sy_body_contain u-site-padding` > `sy_body_layout` (720px, centred) > `sy_body u-text-style-large` (Body rich text) + a second `tp_back` pill "Read the article" (External Link, new tab, dotted arrow; taken out when the story has none). The text look (h1 to h6, body, links, lists, quotes, captions) is in `story.css` and follows anthropic.com's article pages, in noa's fonts; see section 6. Stray line breaks from imported stories are taken out by `story.js`. |
+| Story section links | `sy_toc` | Built by `story-toc.js` from the headings in the Body, nothing to add in Webflow: `sy_toc_list` > `sy_toc_item` > `sy_toc_link` (`is-active`) > `sy_toc_num` + `sy_toc_text`. From 992px: left column, stays in view, current section dark. Below: above the text. Uses the story's highest heading levels until there are two headings; fewer than two = no list. |
 
 Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.
 
@@ -216,6 +217,7 @@ noa's official arrow is the dotted, up-right one in `src/lib/dotted-arrow.js`. W
 | `gp_count` | 120px mono counter, one-off size |
 | `hero_divider` | 0.5px white line at 45% opacity, `is-spaced` = 20px top margin |
 | `hs_wordmark` | Class inside an HTML embed in `hero_logo`; left as is |
+| Story pages: `sy_title`, `sy_body`, `sy_toc` | Sizes, weights and colours copied from anthropic.com's articles at the user's request (2026-12-26), so they are off the noa scale: title 25-36px, h2 22-28, h3 20-22, h4 15-17, body 16-17 / 1.53, captions and links list 13px; headings NHG Text 700. Colours are the `--sy-*` variables at the top of `story.css` (`#141413`, `#5e5d59`, `#87867f`, `#dedcd1`). `sy_title` keeps its `u-text-style-h2` class in Webflow; `story.css` overrides it. |
 | Hard-coded hex | `#181c16` in `hero_statement`, `#3F4A3C` in `gp_blobs` (bundle CSS), `#141313` in nav: should become variables in a later pass |
 
 ---
