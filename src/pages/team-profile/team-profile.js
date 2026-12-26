@@ -4,7 +4,8 @@
 //   [data-tp-back]                  Back pill: browser back when the visitor came from this site, else /team
 //   [data-tp-linkedin]              LinkedIn field; taken out when empty, opens in a new tab
 //   [data-tp-quote]                 Quote field; taken out when empty
-//   [data-tp-about]                 About section; taken out when About and Quote are both empty
+//   [data-tp-group]                 Team group field; taken out when empty
+//   [data-tp-about]                 About + Quote under the photo; taken out when both are empty
 //   [data-tp-press]                 "Articles and press": Collection List of the person's Articles and press field
 //     [data-tp-press-card]            each card: Hero Image, then Cover Image as fallback, company name
 //       [data-tp-press-slug]          hidden company slug; the card links to /case-studies/<slug>
@@ -30,6 +31,9 @@ export function initTeamProfile() {
     if (!href || href === '#') drop(linkedin);
     else { linkedin.target = '_blank'; linkedin.rel = 'noopener'; }
   }
+
+  const group = $('[data-tp-group]');
+  if (isEmpty(group)) drop(group);
 
   const quote = $('[data-tp-quote]');
   if (isEmpty(quote)) drop(quote);

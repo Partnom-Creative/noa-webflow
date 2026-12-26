@@ -5,7 +5,7 @@ The single source of truth for class and variable names on the noa Webflow site.
 
 We follow [Lumos](https://github.com/lumosframework/skill) by Timothy Ricks for **naming and structure**, adapted to the way noa is already designed. Nothing was changed visually when we switched: every rename was checked element by element against the live page before and after.
 
-Last updated: 2026-12-09 (switched to Lumos naming)
+Last updated: 2026-12-26 (pitch headline over the footer scene)
 
 ---
 
@@ -54,7 +54,7 @@ Sizes are desktop; the headings shrink on tablet and mobile as built in Webflow.
 |---|---|---|---|---|---|---|
 | `u-text-style-display-xlarge` | — | Company name over the company hero | NHG Display | 400 | 160 / 1 (120 tablet, 80 mobile landscape, 60 mobile) | -0.02em |
 | `u-text-style-display-large` | — | Big link rows (company page "Why we invested" etc.) | NHG Display | 400 | 112 / 1 (84, 56, 40) | -0.02em |
-| `u-text-style-display-medium` | — | Names on image cards (Other Investments) | NHG Display | 400 | 48 / 1.1 (40, 32) | -0.01em |
+| `u-text-style-display-medium` | — | Names on image cards (Other Investments), pitch headline over the footer scene | NHG Display | 400 | 48 / 1.1 (40, 32) | -0.01em |
 | `u-text-style-h1` | `heading-1` | Hero statement, one per page | NHG Display | 400 | 96 / 96 | -0.04em |
 | `u-text-style-h2` | `heading-2` | Big section statements | NHG Display | 400 | 64 / 68 | -0.04em |
 | `u-text-style-h3` | `heading-3` | Section titles | NHG Display | 400 | 45 / 52 | -0.03em |
@@ -128,9 +128,10 @@ Lumos uses a "Theme" collection with modes (light/dark). noa has one theme, so w
 | `font/secondary` | moss `#4c5746` | | `surface/neutral` | neutral `#f9f9f3` |
 | `font/tertiary` | lichen `#7f8a79` | | `surface/muted` | mist `#d5d9d3` |
 | `font/inverse` | neutral `#f9f9f3` | | `surface/accent` | signal `#dbe6d5` |
-| | | | `surface/brand` | forest `#3f473a` |
+| `font/inverse-muted` | mist `#d5d9d3` (softer text on dark) | | `surface/brand` | forest `#3f473a` |
 | | | | `surface/inverse` | obsidian `#181c16` |
 | | | | `surface/card` | stone `#f2f2e8` (stat cards) |
+| | | | `surface/glass` | `rgba(255,255,255,0.46)` (blurred buttons over media) |
 | `border/subtle` | `rgba(0,0,0,0.14)` (info row rules) | | `border/strong` | `#8e8e8e` (big link row rules) |
 
 Palette: neutral, chalk, signal, mist, sage, lichen, moss, forest, obsidian, stone (added 2026-12-16 for the team stat cards). In CSS: `var(--_colour---font--primary)`.
@@ -151,6 +152,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Founders video | `fv_wrap` | all `fv_*` |
 | Team | `tm_wrap` | `tm_contain`, `tm_top`, `tm_title`, `tm_side`, `tm_intro`, `tm_btn` (+ `tm_btn_text`), `tm_band` > Team CMS list `tm_list` > `tm_item` > `tm_img`, `tm_meta` (`tm_name`, `tm_role`), `tm_nav` > `tm_arrow`, `tm_stats` > `tm_stat` (`tm_stat_num`, `tm_stat_label`, `tm_stat_desc`). Drag row, arrow/chevron icons in `team.js` / `team.css`; stat numbers roll like an odometer on view and reset on scroll up (`counter.js`, `data-anm-*` options listed there). Scroll intro (tablet and up): section pins, portraits ring (no text) and spin, then land in the row in one smooth go, rightmost first; then title, intro, button, names stagger in with SplitText (`team-intro.js`). |
 | Stories | `st_wrap` | Dark section (`surface/inverse`, as the Figma 122:4218 design asks). `st_contain u-site-padding` > `st_top` (`st_title u-text-style-h2`: the Figma's 80px isn't on the scale, h2 is the nearest heading; `st_btn` outline button > `u-text-style-label-main`), `st_band` > Stories CMS list (newest by Date, 8, Card Image set) `st_list` > `st_item` (3 per view, 2 on tablet, 1 on mobile; JS sets the widths) > `st_card` link (Slug and External Link as `data-st-*`) > `st_img` (Card Image), `st_overlay` (10% black), `st_glass` (centred blurred panel, 40px radius) > `st_name u-text-style-h4` (Name; the Figma 40px is not on the scale and overflowed the cards) + `st_more` white pill > `u-text-style-label-main`. `st_nav` > `st_dots` (one dash per story built by JS, `st_dot` + `is-active`) + `st_arrows` > `st_arrow` buttons. Infinite parallax slider (vanilla port of Annnimate's, GSAP Draggable + Inertia): settings are `data-anm-slider-*` attributes on `st_band` (per-view 1|2|3, gap 16, parallax 1, speed 0.8, no autoplay, parallax 2; image blur 40px, a random direction per image on each load, via `data-anm-slider-blur` / `-blur-angle`, tunable with a test panel that shows only when `localStorage.noaDev` is set). Code in `stories.js` / `stories.css`. |
+| Pitch (footer scene) | `unocrn-srtudio` | Dotted Unicorn Studio scene (`Footer-bg-screne` embed) with two `gradient` fades (`footer-scene.css`). On top: `pitch_content u-site-padding` (centred, 32px gap, 554px max) > `pitch_title u-text-style-display-medium` (`font/inverse-muted`) + `pitch_btn` (glass button: `surface/glass`, 6px blur, 8px radius) > `u-text-style-label-main`. Figma 94:4031. The three old class names don't follow the naming rules; `footer-scene.css` uses `unocrn-srtudio` and `gradient`, so rename them only with a release. |
 
 ### Portfolio page
 
@@ -178,8 +180,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 
 | Component | Root | Notes |
 |---|---|---|
-| Profile hero | `tp_hero_wrap` | `tp_hero_contain u-site-padding` > `tp_hero_layout` (2 cols, 1 from tablet) > `tp_hero_info` (`tp_back` pill, `tp_hero_text` > `tp_role u-text-style-h6` + `tp_name u-text-style-display-large` (h1), `tp_linkedin` round button > `tp_linkedin_text`) + `tp_hero_media` > `tp_hero_img` (Photo). Figma 94:3508. |
-| About | `tp_about_wrap` | `tp_about_layout` (1fr / 2fr) > `tp_about_label u-text-style-large`, `tp_about_main` > `tp_about_text u-text-style-h2` (About), `tp_quote u-text-style-h4` (Quote, 50%). Empty fields are taken out by `team-profile.js`. |
+| Profile hero | `tp_hero_wrap` | Split hero (layout and load animation follow brandonyasin.com's case page). `tp_hero_contain u-site-padding` > `tp_hero_layout` (14 cols, 8px gap) > `tp_hero_info` (cols 1-8, pinned while the right side scrolls: `tp_back` pill, then at the bottom `tp_hero_text` > `tp_name u-text-style-display-large` (h1) + `tp_hero_meta` > two `tp_hero_cell`: Team group / Role + `tp_linkedin` > `tp_linkedin_text`, all `u-text-style-label-small`) + `tp_hero_right` (cols 9-14) > `tp_hero_media` > `tp_hero_img` (Photo, one screen tall) + `tp_hero_desc` > `tp_about_text u-text-style-h3` (About), `tp_quote u-text-style-h4` (Quote, 50%). Tablet: one column in the right half, photo first; mobile: full width. Text rises line by line (`profile-intro.js`, `data-tp-title` / `-meta` / `-tags` / `-copy`). Empty fields are taken out by `team-profile.js`. |
 | Articles and press | `tp_press_wrap` | Reuses `co_more_head` / `co_more_title` / `co_more_line` and the `co_more_card` card (`co_more_img` pair, `co_more_name`, `co_more_slug`) inside the person's **Articles and press** list (`co_more_list` > `tp_press_item`). Cards link to the company page; section hidden when empty. |
 
 Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.

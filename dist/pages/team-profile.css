@@ -1,0 +1,1 @@
+[data-tp-title],[data-tp-meta],[data-tp-tags],[data-tp-copy]{visibility:hidden;animation:tp-show 0s linear 3s forwards}@keyframes tp-show{to{visibility:visible}}@media(prefers-reduced-motion:reduce){[data-tp-title],[data-tp-meta],[data-tp-tags],[data-tp-copy]{visibility:visible;animation:none}}.tp_line-mask{padding-bottom:.2em;margin-bottom:-.2em}

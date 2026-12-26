@@ -1,0 +1,23 @@
+/* Team profile. Layout lives on the tp_* classes in Webflow; this file only holds what the
+   load animation needs (profile-intro.js). */
+
+/* Hidden until the script has split the text, so nothing flashes before it rises.
+   If the script never runs, the text shows by itself after 3s. */
+[data-tp-title],
+[data-tp-meta],
+[data-tp-tags],
+[data-tp-copy] {
+  visibility: hidden;
+  animation: tp-show 0s linear 3s forwards;
+}
+@keyframes tp-show { to { visibility: visible; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tp-title], [data-tp-meta], [data-tp-tags], [data-tp-copy] { visibility: visible; animation: none; }
+}
+
+/* Room for descenders (g, y, p) inside each line's mask, without changing the line spacing. */
+.tp_line-mask {
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
