@@ -152,7 +152,7 @@ function addFade(el, box, tl) {
   var duration = num(d.anmFadeDuration, 1.1);
   var delay = num(d.anmFadeDelay, 0.35);
   var color = d.anmFadeColor || REVEAL.color;
-  var angle = toAngle(d.anmFade || REVEAL.dir);
+  var angle = toAngle(d.anmFade || 'right');
   box.setAttribute('data-anm-reveal-mask', '');
   setSweep(box, { angle: angle, soft: num(d.anmFadeSoft, 0.8), color: color }, true);
   tl.fromTo(box, { '--gr-p': 0 }, { '--gr-p': 1, duration: duration, ease: REVEAL.ease }, delay);

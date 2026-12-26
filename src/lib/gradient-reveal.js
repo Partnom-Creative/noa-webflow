@@ -2,8 +2,8 @@
 // when it comes into view. Works on every page (started from src/global/index.js).
 //
 // Markup: add the attribute  data-anm-reveal  to any element in the Designer.
-// Its value is the direction the sweep travels:
-//   right (default) | left | down | up | diagonal | diagonal-up | or an angle in degrees
+// With no value (or "true") it uses the site's standard sweep, 125 degrees. Or give a direction:
+//   right | left | down | up | diagonal | diagonal-up | or an angle in degrees
 //   (90 = left to right, 180 = top to bottom, 135 = top left to bottom right)
 // The sweep covers the whole block, so two lines or a paragraph come in as one shape.
 // Optional attributes on the same element:
@@ -12,7 +12,7 @@
 //   data-anm-reveal-soft      how wide the gradient is, 0.05 to 2, as a share of the text (0.5)
 //   data-anm-reveal-color     leading colour (#5f8a4a), or  none  for a plain fade
 //   data-anm-reveal-ease      any GSAP ease (sine.inOut)
-//   data-anm-reveal-start     how far down the screen it plays: 85 = 85% from the top (85)
+//   data-anm-reveal-start     how far down the screen it plays: 70 = 70% from the top (70)
 //   data-anm-reveal-once      true = play once; otherwise it resets when it leaves the bottom of
 //                             the screen on scroll up, and plays again on the way back down
 // The final colour is the element's own, so it works on light and dark sections.
@@ -20,7 +20,7 @@
 // From code:  el.anmReveal.play()  el.anmReveal.reset()   (attributes are read again on each play)
 import { gsap } from './gsap-global.js';
 
-export var DEFAULTS = { dir: 'right', duration: 1.4, delay: 0, soft: 0.5, color: '#5f8a4a', ease: 'sine.inOut', start: 85 };
+export var DEFAULTS = { dir: '125', duration: 1.4, delay: 0, soft: 0.5, color: '#5f8a4a', ease: 'sine.inOut', start: 70 };
 var ANGLES = { right: 90, left: 270, down: 180, up: 0, diagonal: 135, 'diagonal-up': 45 };
 var MEDIA = 'img, picture, video, canvas, svg, iframe, button, input';
 
@@ -30,7 +30,7 @@ function num(value, fallback) {
 }
 
 export function toAngle(dir) {
-  return dir in ANGLES ? ANGLES[dir] : num(dir, ANGLES[DEFAULTS.dir]);
+  return dir in ANGLES ? ANGLES[dir] : num(dir, num(DEFAULTS.dir, 90));
 }
 
 function read(el) {
