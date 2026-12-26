@@ -14,6 +14,7 @@ import './vimeo-lightbox.css';
 import { initFounderVideos } from './founder-video.js';
 import { initTextFills } from './text-fill.js';
 import './team.css';
+import './counter.css';
 import { initTeam } from './team.js';
 import { initTeamIntro } from './team-intro.js';
 import './stories.css';

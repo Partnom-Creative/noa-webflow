@@ -1,6 +1,6 @@
 // Home page only.
 // "The team behind noa": a row of portraits from the Team CMS collection that you drag or swipe
-// sideways, with prev / next buttons, plus stat cards whose numbers count up once on view.
+// sideways, with prev / next buttons, plus stat cards whose digits roll in on view (counter.js).
 // Markup (built in the Designer):
 //   [data-anm-team]            section
 //   [data-anm-team-band]       the strip you drag (holds the Collection List)
@@ -8,9 +8,10 @@
 //   [data-order]               on each item, bound to the Order field (lower shows first)
 //   [data-tm-slug]             hidden, on each item, bound to the Slug field: a click (not a drag) opens /team/<slug>
 //   [data-anm-team-prev/next]  the arrow buttons
-//   [data-anm-count]           a stat number, e.g. "7 years", "$500m+" (counts the number part)
+//   [data-anm-count]           a stat number, e.g. "7 years", "$500m+" (the digits roll)
 // Motion is squish and stretch only: the glide ends with an ease-out, never a bounce.
-import { gsap, ScrollTrigger } from '../../lib/gsap-global.js';
+import { gsap } from '../../lib/gsap-global.js';
+import { initCounters } from './counter.js';
 
 var reduced = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
@@ -157,42 +158,31 @@ function initRow(root) {
   });
 }
 
-function initCount(el) {
-  var text = el.textContent.trim();
-  var m = text.match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+// Stat numbers use the Counter component (counter.js). The text typed in the Designer, e.g. "$500m+",
+// is split into its data-anm-* attributes, so the numbers stay editable there. Any data-anm-*
+// attribute set by hand on the element wins over these defaults.
+// cycles: 1 gives every digit a full turn; without it the zeros in "10" and "$500m+" never move.
+var STAT = { mode: 'roll', start: 'top 85%', duration: '1.8', stagger: '0.15', cycles: '1' };
+
+function prepareStat(el) {
+  var m = el.textContent.trim().match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
   if (!m) return;
-  var prefix = m[1], raw = m[2], suffix = m[3];
-  var target = parseFloat(raw.replace(/,/g, ''));
-  var decimals = (raw.split('.')[1] || '').length;
-  var commas = raw.indexOf(',') > -1;
-  el.setAttribute('aria-label', text);
-  function fmt(v) {
-    var s = v.toFixed(decimals);
-    if (commas) s = Number(s).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    return prefix + s + suffix;
-  }
-  if (reduced()) return;
-  el.textContent = fmt(0);
-  var o = { v: 0 };
-  ScrollTrigger.create({
-    trigger: el,
-    pinnedContainer: el.closest('[data-anm-team]'),
-    start: 'top 85%',
-    once: true,
-    onEnter: function () {
-      gsap.to(o, {
-        v: target,
-        duration: 1.6,
-        ease: 'power2.out',
-        onUpdate: function () { el.textContent = fmt(o.v); },
-        onComplete: function () { el.textContent = text; },
-      });
-    },
+  var attrs = Object.assign({}, STAT, {
+    counter: m[2].replace(/,/g, ''),
+    prefix: m[1],
+    suffix: m[3],
+    decimals: String((m[2].split('.')[1] || '').length),
+    'no-comma': String(m[2].indexOf(',') < 0),
+  });
+  Object.keys(attrs).forEach(function (key) {
+    var name = 'data-anm-' + key;
+    if (!el.hasAttribute(name)) el.setAttribute(name, attrs[key]);
   });
 }
 
 export function initTeam() {
   if (!gsap) return;
   [].forEach.call(document.querySelectorAll('[data-anm-team]'), initRow);
-  [].forEach.call(document.querySelectorAll('[data-anm-count]'), initCount);
+  [].forEach.call(document.querySelectorAll('[data-anm-count]'), prepareStat);
+  initCounters();
 }
