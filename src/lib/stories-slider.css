@@ -54,3 +54,10 @@
 [data-anm-slider-prev]::before { transform: scaleX(-1); }
 .st_arrow { transition: opacity .3s ease; }
 .st_arrow:disabled { opacity: .3; cursor: default; }
+
+/* Light version: add the combo class is-light to st_wrap in the Designer (it sets the text colour and takes
+   the dark background away). The buttons and dashes follow from here; the cards stay the same. */
+.st_wrap.is-light .st_arrow,
+.st_wrap.is-light .st_btn { color: inherit; border-color: currentColor; }
+.st_wrap.is-light .st_dot { background-color: currentColor; color: inherit; }
+.st_wrap.is-light .st_dot:focus-visible { outline-color: currentColor; }
