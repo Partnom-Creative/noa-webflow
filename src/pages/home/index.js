@@ -19,6 +19,7 @@ import { initTeam } from './team.js';
 import { initTeamIntro } from './team-intro.js';
 import './stories.css';
 import { initStoriesCarousel } from './stories.js';
+import './footer-scene.css';
 
 ready(() => {
   initHeroIntro(); // before the preloader, so it is listening when the reveal starts

@@ -1,0 +1,26 @@
+/* Dotted Unicorn Studio scene at the bottom of the home page (.unocrn-srtudio).
+   Its two .gradient overlays were short linear fades, so you could see the line where each one
+   began. Here they are taller and eased (slow start, slow end), so the fade has no visible edge. */
+
+/* The section starts on a fraction of a pixel, which let the light page colour show as a hairline. */
+.unocrn-srtudio { margin-top: -1px; overflow: clip; }
+
+.unocrn-srtudio .gradient.top {
+  --fs-dir: to bottom;
+  --fs-fade: linear-gradient(var(--fs-dir),
+    #000 0%, rgb(0 0 0 / .991) 10%, rgb(0 0 0 / .942) 20%, rgb(0 0 0 / .837) 30%,
+    rgb(0 0 0 / .683) 40%, rgb(0 0 0 / .5) 50%, rgb(0 0 0 / .317) 60%, rgb(0 0 0 / .163) 70%,
+    rgb(0 0 0 / .058) 80%, rgb(0 0 0 / .009) 90%, transparent 100%);
+  height: 45%;
+  background: var(--_colour---colour--obsidian);
+  -webkit-mask-image: var(--fs-fade);
+          mask-image: var(--fs-fade);
+}
+/* 2px past the edge (clipped above), so rounding never leaves a row of dots uncovered. */
+.unocrn-srtudio .gradient.top { top: -2px; }
+.unocrn-srtudio .gradient.top.bottom {
+  --fs-dir: to top;
+  top: auto;
+  bottom: -2px;
+  background-image: none;
+}
