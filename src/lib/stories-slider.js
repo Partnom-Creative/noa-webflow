@@ -1,6 +1,7 @@
-// Home page only.
-// "Decoding the physical world.": a vanilla port of Annnimate's Infinite Parallax Slider (React + GSAP
-// Draggable/Inertia), fed by the Stories CMS Collection List (8 newest, set on the list in the Designer).
+// Stories slider: home page ("Decoding the physical world.") and team profiles ("Articles and press").
+// A vanilla port of Annnimate's Infinite Parallax Slider (React + GSAP
+// Draggable/Inertia), fed by a Stories CMS Collection List (home: 8 newest; profile: the person's Stories field).
+// Short lists are repeated behind the scenes so the loop never shows a gap; there is one dash per real story.
 //   - The row loops forever: cards that leave one side come back on the other.
 //   - Each card's image drifts against the card as it moves (parallax), so the row has depth.
 //   - Drag or throw it (inertia, then it settles on the nearest card), use the arrows, the dashes or the
@@ -25,7 +26,7 @@
 //   [data-st-slug] [data-st-ext] on each card link, bound to Slug and External Link
 // A card opens its External Link in a new tab when it has one, otherwise /stories/<slug>.
 // Easing is power3.inOut / inertia with full edge resistance: no bounce or overshoot.
-import { gsap } from '../../lib/gsap-global.js';
+import { gsap } from './gsap-global.js';
 import { Draggable as BundledDraggable } from 'gsap/Draggable';
 import { InertiaPlugin as BundledInertia } from 'gsap/InertiaPlugin';
 
@@ -131,6 +132,22 @@ function initSlider(root) {
   if (!track || !slides.length) return;
   setLinks(root);
 
+  // The loop needs three more cards than are in view, or a gap shows at the side while it moves.
+  var real = slides.length;
+  if (getConfig(slider, 'infinite') && real > 1) {
+    var needed = Math.max.apply(null, String(getConfig(slider, 'per-view')).split('|').map(Number)) + 3;
+    var originals = slides.slice();
+    while (slides.length < needed) {
+      originals.forEach(function (o) {
+        var copy = o.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        [].forEach.call(copy.querySelectorAll('a'), function (a) { a.tabIndex = -1; });
+        track.appendChild(copy);
+        slides.push(copy);
+      });
+    }
+  }
+
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var mode = getConfig(slider, 'mode');
   var parallax = reduced ? 0 : getConfig(slider, 'parallax');
@@ -161,7 +178,7 @@ function initSlider(root) {
   slider.setAttribute('aria-label', 'Stories');
 
   function layout() {
-    s.perView = Math.min(slidesPerView(perViewCfg), n);
+    s.perView = Math.min(slidesPerView(perViewCfg), real);
     var w = slider.offsetWidth;
     s.slideW = (w - gap * (s.perView - 1)) / s.perView;
     s.wrapW = s.slideW + gap;
@@ -225,7 +242,7 @@ function initSlider(root) {
   function maxIndex() { return Math.max(0, n - s.perView); }
 
   function setActive(i) {
-    var w = wrapIndex(i);
+    var w = wrapIndex(i) % real;
     s.dots.forEach(function (d, k) {
       d.classList.toggle('is-active', k === w);
       if (k === w) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
@@ -244,6 +261,13 @@ function initSlider(root) {
     slider.dispatchEvent(new CustomEvent('anm-slider-change', {
       detail: { index: s.index, slide: slides[s.index] }, bubbles: true,
     }));
+  }
+
+  // Go to a real story, by the nearest of its copies.
+  function goToStory(i) {
+    var best = i;
+    for (var k = i; k < n; k += real) if (Math.abs(k - s.index) < Math.abs(best - s.index)) best = k;
+    goTo(best);
   }
 
   function step(dir) {
@@ -272,13 +296,13 @@ function initSlider(root) {
   // Dashes, one per story.
   if (dotsEl) {
     dotsEl.innerHTML = '';
-    slides.forEach(function (_, i) {
+    slides.slice(0, real).forEach(function (_, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'st_dot';
       b.setAttribute('data-anm-slider-dot', '');
       b.setAttribute('aria-label', 'Go to story ' + (i + 1));
-      b.addEventListener('click', function () { goTo(i); });
+      b.addEventListener('click', function () { goToStory(i); });
       dotsEl.appendChild(b);
       s.dots.push(b);
     });
@@ -337,8 +361,8 @@ function initSlider(root) {
     slider.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
-      else if (e.key === 'End') { e.preventDefault(); goTo(n - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); goToStory(0); }
+      else if (e.key === 'End') { e.preventDefault(); goToStory(real - 1); }
     });
   }
 

@@ -17,8 +17,8 @@ import './team.css';
 import './counter.css';
 import { initTeam } from './team.js';
 import { initTeamIntro } from './team-intro.js';
-import './stories.css';
-import { initStoriesCarousel } from './stories.js';
+import '../../lib/stories-slider.css';
+import { initStoriesCarousel } from '../../lib/stories-slider.js';
 import './footer-scene.css';
 
 ready(() => {
