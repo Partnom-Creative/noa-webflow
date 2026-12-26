@@ -21,6 +21,7 @@
 // From code:  el.anmReveal.play()  .reset()  .hide() (sweeps back out)  .finish() (attributes are read again
 // on each play). Set el.anmReveal.held = true to stop scrolling from playing it (the pinned team section).
 import { gsap } from './gsap-global.js';
+import { onPageEnter } from './page-enter.js';
 
 export var DEFAULTS = { dir: '125', duration: 1.4, delay: 0, soft: 0.5, color: '#5f8a4a', ease: 'sine.inOut', start: 70 };
 var ANGLES = { right: 90, left: 270, down: 180, up: 0, diagonal: 135, 'diagonal-up': 45 };
@@ -167,6 +168,6 @@ export function initGradientReveals(root) {
     els.forEach(function (el) { el.setAttribute('data-anm-reveal-ready', ''); });
     return;
   }
-  var run = function () { els.forEach(initReveal); };
+  var run = function () { onPageEnter(function () { els.forEach(initReveal); }); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
 }

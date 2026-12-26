@@ -3,6 +3,8 @@
 // Markup lives in the Designer (Stories Template page):
 //   [data-sy-back]     Back pill: browser back when the visitor came from this site, else the home page
 //   [data-sy-meta]     Category, Date, Author; each is taken out when empty
+//   [data-sy-author]   Row with the author's Team photo ([data-sy-avatar], from Author Profile) and name; the photo
+//                      is taken out when there is none, the whole row when there is no name
 //   [data-sy-media]    Header Image, then Card Image as fallback; the unused one is taken out
 //   [data-sy-body]     Body rich text; taken out when empty. Its headings become the section links (story-toc.js)
 //   [data-sy-ext]      "Read the article" link to External Link, new tab; taken out when there is none
@@ -38,6 +40,11 @@ export function initStory() {
   });
 
   $$('[data-sy-meta]').filter(isEmpty).forEach(drop);
+
+  const avatar = $('[data-sy-avatar]');
+  if (avatar && (avatar.classList.contains('w-dyn-bind-empty') || !avatar.getAttribute('src'))) drop(avatar);
+  const author = $('[data-sy-author]');
+  if (author && !author.textContent.trim()) drop(author);
 
   const media = $('[data-sy-media]');
   if (media) {
