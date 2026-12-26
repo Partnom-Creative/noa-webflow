@@ -7,10 +7,11 @@
 //   [data-tp-quote]                 Quote field; taken out when empty
 //   [data-tp-group]                 Team group field; taken out when empty
 //   [data-tp-about]                 About + Quote under the photo; taken out when both are empty
-//   [data-tp-press]                 "Articles and press": Collection List of the person's Articles and press field
-//     [data-tp-press-card]            each card: Hero Image, then Cover Image as fallback, company name
-//       [data-tp-press-slug]          hidden company slug; the card links to /case-studies/<slug>
-//   The press section is taken out when no companies are picked.
+//   [data-tp-press]                 "Articles and press": Collection List of the person's Stories field
+//     [data-tp-press-card]            each card: Card Image, then Header Image as fallback, title below
+//       [data-tp-press-ext]           on the card, External Link: opens in a new tab
+//       [data-tp-press-slug]          hidden story slug: without an External Link the card opens /stories/<slug>
+//   The press section is taken out when no stories are picked.
 import { $, $$ } from '../../lib/dom.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
 
@@ -50,7 +51,7 @@ export function initTeamProfile() {
   if (isEmpty(aboutText)) drop(aboutText);
   if (about && !about.querySelector('.tp_about_text, [data-tp-quote]')) drop(about);
 
-  // Press cards: Hero Image, else the round Cover Image (drop the unused one so it never downloads).
+  // Press cards: Card Image, else Header Image (drop the unused one so it never downloads).
   $$('[data-tp-press-card]').forEach((card) => {
     const imgs = card.querySelectorAll('.co_more_img');
     if (imgs.length === 2) {
@@ -58,7 +59,12 @@ export function initTeamProfile() {
       drop(hasMain ? imgs[1] : imgs[0]);
     }
     const slug = card.querySelector('[data-tp-press-slug]')?.textContent.trim();
-    if (slug) card.setAttribute('href', `/case-studies/${slug}`);
+    const ext = (card.getAttribute('data-tp-press-ext') || '').trim();
+    if (/^https?:/i.test(ext)) {
+      card.setAttribute('href', ext);
+      card.target = '_blank';
+      card.rel = 'noopener';
+    } else if (slug) card.setAttribute('href', `/stories/${slug}`);
     else card.removeAttribute('href');
   });
 
