@@ -1,6 +1,13 @@
 /* Team page (team-list.js). The list view lives in Webflow classes (tl_*); the filter bar comes from
    portfolio-list.css. This file only swaps the portfolio's logo-wall grid for photo cards. */
 
+/* --- Dotted arrow at the end of each row --- */
+.tl_arrow_icon {
+  display: block;
+  width: 25px;
+  height: 24px;
+}
+
 /* --- Grid view: photo cards, 4 / 3 / 2 across --- */
 .tl_wrap.is-grid [data-anm-ffg-list] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
