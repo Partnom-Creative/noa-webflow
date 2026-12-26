@@ -3,18 +3,26 @@
 // Markup lives in the Designer (hero = [data-anm-gooey-preloader]). Config via attributes on the hero:
 // data-min-duration (0.8-6), data-goo (6-24), data-blobs (3-8), data-reveal-duration (0.5-2).
 // Logo ([data-anm-gp-mark] svg): its outline draws on while the blobs gather, the fill
-// fades in at the end, and it fades away as the circle opens. Two lines draw it: one starts at the top centre, one at the
+// wipes across at the end, and it fades away as the circle opens. Two lines draw it: one starts at the top centre, one at the
 // bottom centre, and they run in opposite directions until each has drawn half and the outline is closed
 // (stroke dashes, like GSAP DrawSVG, but able to wrap past the path's start so they can begin anywhere).
 // Hero attributes: data-mark-stroke = outline width in px (default 1.25), data-mark-stroke-color = outline colour
 // (default the site's sage variable), data-mark-draw-from = where on the outline it starts, % of its length
 // (default 32.25 = top centre of the noa mark; the second line always starts halfway round, at the bottom centre).
+// The fill sweeps across the logo as a soft gradient (lib/mark-wipe.js), white at its leading edge and settling in light
+// green. Optional hero attributes: data-mark-wipe = direction, as in data-anm-reveal (right, left, up, down, diagonal,
+// diagonal-up or degrees; 125), or off for a plain fade; data-mark-wipe-from = leading colour (#f9f9f3), -to = final
+// colour (#d6f0d2), -duration = seconds (0.9), -soft = width of the gradient, 0.05-2 (0.6), -at = % of the outline
+// drawn when it starts (90), -hold = seconds the finished logo stays before the circle opens (0.2), -ease = any GSAP
+// ease (sine.inOut).
 // Repeat visits: after the first full run in a browser tab, a reload plays a short version (the blobs
 // close in and the logo draws in about half a second, then the circle opens a little faster).
 // data-repeat="full" turns that off; data-repeat-duration sets the short build-up (0.3-1.5s, default 0.6).
 // Events on the hero (all bubble): `anm:preloader-start` when it (re)starts, `anm:preloader-reveal`
 // while the circle is opening (the hero text starts on this), `anm:preloader-done` when it finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
+import { createMarkWipe } from '../../lib/mark-wipe.js';
+import { toAngle } from '../../lib/gradient-reveal.js';
 
 export function initGooeyPreloader() {
 
@@ -49,6 +57,7 @@ export function initGooeyPreloader() {
   var markStrokeColor = ds.markStrokeColor || 'var(--_colour---colour--sage, #bdc6b8)';
   var drawFrom = clamp(0, 100, num(ds.markDrawFrom, 32.25));
   var markDraw = { t: 0 };
+  var wipe = { on: false, p: 0, done: false, tween: null, fill: null };
   var SEEN_KEY = 'noa:preloader-seen';
   var repeatFull = ds.repeat === 'full';
   var repeatDuration = clamp(0.3, 1.5, num(ds.repeatDuration, 0.6));
@@ -100,8 +109,32 @@ export function initGooeyPreloader() {
     var px = disc * MARK_SHARE;
     gsap.set(markShapes, { attr: { 'stroke-width': (markStroke * units / px).toFixed(4) } });
   }
+  // Read on every play, so the attributes can be changed between runs.
+  function resetWipe() {
+    if (wipe.tween) wipe.tween.kill();
+    wipe.tween = null; wipe.p = reduced ? 1 : 0; wipe.done = false;
+    wipe.on = markShapes.length > 0 && ds.markWipe !== 'off';
+    if (!wipe.on) { if (wipe.fill) wipe.fill.off(); return; }
+    wipe.fill = wipe.fill || createMarkWipe(markSvg, markShapes);
+    wipe.fill.set(wipe.p);
+    wipe.fill.configure({
+      angle: toAngle((ds.markWipe || '125').trim()), soft: clamp(0.05, 2, num(ds.markWipeSoft, 0.6)),
+      from: ds.markWipeFrom || '#f9f9f3', to: ds.markWipeTo || '#d6f0d2',
+    });
+  }
+  function startWipe() {
+    if (wipe.tween) return;
+    var speed = quick ? 0.6 : 1; // repeat visits: shorter, like the rest of the build-up
+    wipe.tween = gsap.timeline({ onComplete: function () { wipe.done = true; if (quick && flow.v >= 0.999) finish(); } })
+      .to(wipe, {
+        p: 1, duration: clamp(0.1, 4, num(ds.markWipeDuration, 0.9)) * speed, ease: ds.markWipeEase || 'sine.inOut',
+        onUpdate: function () { wipe.fill.set(wipe.p); paintMark(flow.v); },
+      })
+      .to({}, { duration: Math.max(0.001, clamp(0, 2, num(ds.markWipeHold, 0.2)) * speed) });
+  }
   function resetMark() {
     if (!markShapes.length) return;
+    resetWipe();
     markShapes.forEach(function (el) { el.style.stroke = markStrokeColor; });
     gsap.set(markShapes, {
       attr: { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
@@ -127,7 +160,13 @@ export function initGooeyPreloader() {
     if (!markShapes.length || reduced) { gsap.set(mark, { autoAlpha: reduced ? 1 : smoothstep(MARK_FROM, 1, v) }); return; }
     var fill = smoothstep(MARK_FROM, 1, v);
     gsap.set(mark, { autoAlpha: v > 0.001 ? 1 : 0 });
-    setDraw(smoothstep(DRAW_FROM, DRAW_TO, v));
+    var drawn = smoothstep(DRAW_FROM, DRAW_TO, v);
+    setDraw(drawn);
+    if (wipe.on) {
+      gsap.set(markShapes, { fillOpacity: 1, strokeOpacity: 1 - smoothstep(0.45, 1, wipe.p) });
+      if (drawn >= clamp(0, 99, num(ds.markWipeAt, 90)) / 100) startWipe();
+      return;
+    }
     gsap.set(markShapes, { fillOpacity: fill, strokeOpacity: 1 - fill });
   }
   function applyClip() { page.style.setProperty('--gp-r', clip.r.toFixed(2) + 'px'); }
@@ -255,14 +294,14 @@ export function initGooeyPreloader() {
       follow = gsap.to(prog, { v: target, duration: reduced ? 0 : STEP_DUR, ease: 'annnimateInOut', onComplete: function () { landedAt = performance.now(); } });
     }
     paint();
-    if (target >= 1 && prog.v >= FINISH_AT && smoothstep(MARK_FROM, 1, flow.v) >= MARK_REVEAL) finish();
+    if (target >= 1 && prog.v >= FINISH_AT && smoothstep(MARK_FROM, 1, flow.v) >= MARK_REVEAL && (!wipe.on || wipe.done)) finish();
   }
   // Short replay for repeat visits: the blobs close in and the logo draws in repeatDuration, then the
   // normal exit runs. The counter is skipped.
   function playQuick() {
     if (count) gsap.set(count, { autoAlpha: 0 });
     prog.v = 1; target = 1; flow.v = 0.45; paint();
-    quickTween = gsap.to(flow, { v: 1, duration: repeatDuration, ease: 'annnimateInOut', onUpdate: paint, onComplete: finish });
+    quickTween = gsap.to(flow, { v: 1, duration: repeatDuration, ease: 'annnimateInOut', onUpdate: paint, onComplete: function () { if (!wipe.on || wipe.done) finish(); } });
   }
   function play(opts) {
     quick = !reduced && !repeatFull && !(opts && opts.full) && seen();
