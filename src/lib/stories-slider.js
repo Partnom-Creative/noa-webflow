@@ -1,4 +1,5 @@
-// Stories slider: home page ("Decoding the physical world.") and team profiles ("Articles and press").
+// Stories slider: home page ("Decoding the physical world."), team profiles ("Articles and press") and
+// story pages ("Related articles").
 // A vanilla port of Annnimate's Infinite Parallax Slider (React + GSAP
 // Draggable/Inertia), fed by a Stories CMS Collection List (home: 8 newest; profile: the person's Stories field).
 // Short lists are repeated behind the scenes so the loop never shows a gap; there is one dash per real story.

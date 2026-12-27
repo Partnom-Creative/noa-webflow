@@ -5,7 +5,7 @@ The single source of truth for class and variable names on the noa Webflow site.
 
 We follow [Lumos](https://github.com/lumosframework/skill) by Timothy Ricks for **naming and structure**, adapted to the way noa is already designed. Nothing was changed visually when we switched: every rename was checked element by element against the live page before and after.
 
-Last updated: 2026-12-26 (story text style and section links)
+Last updated: 2026-12-27 (related articles on stories)
 
 ---
 
@@ -191,6 +191,7 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 | Story text | `sy_body_wrap` | `sy_body_contain u-site-padding` > `sy_body_layout` (720px, centred) > `sy_body u-text-style-large` (Body rich text) + a second `tp_back` pill "Read the article" (External Link, new tab, dotted arrow; taken out when the story has none). The text look (h1 to h6, body, links, lists, quotes, captions) is in `story.css` and follows anthropic.com's article pages, in noa's fonts; see section 6. Stray line breaks from imported stories are taken out by `story.js`. |
 | Story section links | `sy_toc` | Built by `story-toc.js` from the headings in the Body, nothing to add in Webflow: `sy_toc_list` > `sy_toc_item` > `sy_toc_link` (`is-active`) > `sy_toc_num` + `sy_toc_text`. From 992px: left column, stays in view, current section dark, the rest very dim (`--sy-dim`). Below: above the text. Uses the story's highest heading levels until there are two headings; fewer than two = no list. |
 | Story link preview | `sy_preview` | Frosted glass card shown when hovering or tabbing to an outside link in the Body, a real element on the Stories template (`data-sy-preview`, last in `sy_body_layout`, sample content). Its look is set in Webflow (background, backdrop filter, border, shadow, text); `link-previews.js` fills, places and shows it. In the Designer it sits bottom right; that position is ignored on the site: `sy_preview_img` + `sy_preview_text` > `sy_preview_site`, `sy_preview_title`, `sy_preview_desc`. Not on touch screens. Its content is collected ahead of time by `npm run previews` (also run by every release) into `link-previews.json`; links without a preview show the site name and address. |
+| Related articles | `st_wrap is-light` (`data-sy-related`) | Last section of a story: same `st_*` classes, attributes and script as "Articles and press" on team profiles. The list holds all Stories, newest first (Webflow can't filter by the current story's Category); `related.js` keeps up to 6 of the same category, read from the hidden `st_category` in each item, never the story being read, and tops up to 3 with the newest others. |
 
 Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.
 
