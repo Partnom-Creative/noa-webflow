@@ -1,0 +1,101 @@
+/* List of all stories (list.js). The rows' look is in Webflow classes (sl_*); the filter bar comes from
+   portfolio-list.css. This file holds the image window, the current row and the grid view (Figma 94:3567). */
+
+/* --- Image window ---
+   Every row's image is fixed in the same spot of the screen, and the row's clip-path cuts away what is not over
+   the row. clip-path is what makes this work: overflow doesn't cut off fixed elements. */
+[data-sl-list].is-ffg-ready:not(.is-grid) .sl_media {
+  overflow: visible;
+  clip-path: inset(0);
+  pointer-events: none;
+}
+[data-sl-list].is-ffg-ready:not(.is-grid) .sl_window {
+  position: fixed;
+  top: 50%;
+  left: calc(var(--site--margin) + 39.4vw);
+  transform: translateY(-50%);
+}
+/* Far from the view: no image, so it isn't loaded either. */
+[data-sl-list].is-ffg-ready:not(.is-grid) [data-anm-ffg-item]:not(.is-near) .sl_window { display: none; }
+
+@media screen and (min-width: 768px) {
+  [data-sl-list] .sl_link { min-height: clamp(150px, 16.1vw, 310px); }
+  [data-sl-list]:not(.is-grid) .sl_window { width: clamp(150px, 16.6vw, 320px); height: clamp(150px, 16.6vw, 320px); }
+}
+@media screen and (max-width: 767px) {
+  [data-sl-list].is-ffg-ready:not(.is-grid) .sl_window { left: var(--site--margin); }
+}
+
+/* --- Rows --- */
+.sl_arrow_icon { display: block; width: 25px; height: 24px; }
+.sl_link { transition: color .3s ease; }
+[data-sl-list] .is-current .sl_link,
+[data-sl-list] .sl_link:focus-visible { color: var(--_colour---font--primary); }
+@media (hover: hover) {
+  [data-sl-list] .sl_link:hover { color: var(--_colour---font--primary); }
+}
+.sl_link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sl_meta:has(.w-dyn-bind-empty) { visibility: hidden; }
+@media screen and (max-width: 767px) {
+  .sl_arrow_icon { width: 16px; height: 16px; }
+}
+
+/* --- Grid view: image cards with a frosted strip down the middle, 3 / 2 / 1 across --- */
+[data-sl-list].is-grid [data-anm-ffg-list] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0;
+}
+[data-sl-list].is-grid [data-anm-ffg-item] { margin: 0; border: 0; aspect-ratio: 620 / 674; }
+[data-sl-list].is-grid .sl_link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 46px;
+  height: 100%;
+  min-height: 0;
+  padding: 16px;
+  border: 0;
+  overflow: hidden;
+  color: var(--_colour---font--inverse);
+  text-align: center;
+}
+[data-sl-list].is-grid .sl_window { inset: 0; width: 100%; height: 100%; }
+[data-sl-list].is-grid .sl_media::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .15); }
+[data-sl-list].is-grid .sl_link::after {
+  content: "";
+  position: absolute;
+  inset: 0 14.5%;
+  -webkit-backdrop-filter: blur(54px);
+  backdrop-filter: blur(54px);
+}
+[data-sl-list].is-grid :is(.sl_meta, .sl_title, .sl_more) { position: relative; z-index: 1; max-width: 68%; }
+[data-sl-list].is-grid .sl_meta { padding-bottom: 8px; border-bottom: 1px solid currentColor; order: 0; }
+[data-sl-list].is-grid :is(.sl_dot, .sl_arrow) { display: none; }
+[data-sl-list].is-grid .sl_type {
+  font-family: Geist Mono, monospace;
+  font-size: 14px;
+  line-height: 1.06;
+  text-transform: uppercase;
+}
+[data-sl-list].is-grid .sl_title { order: 1; width: auto; font-size: clamp(22px, 2.08vw, 40px); line-height: 1.06; text-wrap: balance; }
+[data-sl-list].is-grid .sl_more {
+  display: block;
+  order: 2;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .6);
+  color: rgba(9, 9, 9, .9);
+}
+[data-sl-list].is-grid .sl_link:focus-visible { outline-offset: -6px; }
+
+@media screen and (max-width: 991px) {
+  [data-sl-list].is-grid [data-anm-ffg-list] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-sl-list].is-grid .sl_title { font-size: clamp(24px, 3.4vw, 32px); }
+  [data-sl-list].is-grid .sl_link { gap: 32px; }
+}
+@media screen and (max-width: 767px) {
+  [data-sl-list].is-grid [data-anm-ffg-list] { grid-template-columns: minmax(0, 1fr); }
+  [data-sl-list].is-grid .sl_title { font-size: 28px; }
+}

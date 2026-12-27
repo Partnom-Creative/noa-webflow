@@ -8,11 +8,6 @@
 [data-anm-slider] .w-dyn-list { overflow: visible; }
 [data-anm-slider-slide], [data-anm-slider-image] { will-change: transform; }
 [data-anm-slider-track] img { pointer-events: none; -webkit-user-drag: none; }
-/* Directional blur on the images (stories-slider.js): the outer layer is turned to the blur angle and blurred,
-   the inner one turns the picture back upright. */
-.st_blur_o, .st_blur_i { position: absolute; inset: 0; }
-[data-anm-slider].has-blur .st_blur_o { filter: url(#st-blur); }
-
 /* Test-only blur panel (shown only when local code is loaded) */
 .st_blur_panel {
   position: fixed; right: 16px; bottom: 16px; z-index: 9999;

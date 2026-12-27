@@ -16,6 +16,7 @@
 //       [data-fv-item][data-fv-vimeo="…"] (×n) quote + name + role for each founder; `is-active` on the shown one
 //         img[data-fv-poster] (optional)      still image; without one, Vimeo's own thumbnail is used
 import { gsap, SplitText } from '../../lib/gsap-global.js';
+import { createWordSwap } from '../../lib/word-swap.js';
 
 const thumbs = new Map(); // vimeo id -> Promise<{ src, ar }>
 
@@ -102,32 +103,8 @@ function initOne(root) {
     el.setAttribute('aria-hidden', i === active ? 'false' : 'true');
   });
 
-  // Caption swap: the old quote, name and role leave word by word upwards through a mask, then the new ones
-  // rise in word by word from below. Words are split only for the swap and reverted afterwards, so resizing
-  // or font loading never leaves stale splits.
-  const swaps = new Map(); // item -> { split, tween }
-
-  function clearSwap(el) {
-    const s = swaps.get(el);
-    if (!s) return;
-    swaps.delete(el);
-    s.tween.kill();
-    s.split.revert();
-    el.classList.remove('fv_is-leaving');
-  }
-
-  function lineSwap(el, dir) {
-    clearSwap(el);
-    const texts = el.querySelectorAll('p, h1, h2, h3, h4, h5, h6');
-    if (!texts.length) return;
-    const split = SplitText.create(texts, { type: 'words', mask: 'words', wordsClass: 'fv_word' });
-    const out = dir === 'out';
-    if (out) el.classList.add('fv_is-leaving');
-    const tween = out
-      ? gsap.to(split.words, { yPercent: -110, duration: 0.45, ease: 'power3.in', stagger: 0.015, onComplete: () => clearSwap(el) })
-      : gsap.fromTo(split.words, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: 'power3.out', stagger: 0.025, delay: 0.3, onComplete: () => clearSwap(el) });
-    swaps.set(el, { split, tween });
-  }
+  // Caption swap: the old quote, name and role leave word by word, then the new ones rise in.
+  const swap = createWordSwap('fv_is-leaving');
 
   function showItem(prev, next) {
     items.forEach((el, i) => {
@@ -140,9 +117,9 @@ function initOne(root) {
       return;
     }
     // Any other caption still leaving from a fast earlier click is dropped at once.
-    items.forEach((el, i) => { if (i !== prev && i !== next) clearSwap(el); });
-    lineSwap(items[prev], 'out');
-    lineSwap(items[next], 'in');
+    items.forEach((el, i) => { if (i !== prev && i !== next) swap.clear(el); });
+    swap.run(items[prev], 'out');
+    swap.run(items[next], 'in');
   }
 
   function select(i) {

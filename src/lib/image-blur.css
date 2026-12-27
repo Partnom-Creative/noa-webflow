@@ -1,0 +1,3 @@
+/* Motion blur on images (image-blur.js): the outer layer is turned to the blur angle and blurred,
+   the inner one turns the picture back upright. */
+.img_blur_o, .img_blur_i { position: absolute; inset: 0; }

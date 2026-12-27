@@ -12,7 +12,8 @@
 // Markup lives in the Designer (Portfolio page):
 //   [data-anm-flip-filter]                 root (.pf_list_wrap). Optional: data-default-view="list" | "grid",
 //                                          data-ffg-label (filter group's aria-label), data-ffg-noun (status text)
-//   The Team page (src/pages/team) reuses this list with its own rows (tl_*).
+//   The Team page (src/pages/team) reuses this list with its own rows (tl_*), and so does the Stories page
+//   (src/pages/stories/list.js, sl_*), which passes options; see initPortfolioLists at the end.
 //     [data-anm-ffg-bar]                     empty; the filter tabs and the list / grid toggle are built in here
 //     [data-anm-ffg-cols]                    the Company / Info / Stats header (list view only)
 //     [data-anm-ffg-list]                    the Collection List's list (Portfolio, all items)
@@ -64,15 +65,15 @@ const slug = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 const ICON_GRID = '<span class="pf_list_icon is-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>';
 const ICON_LIST = '<span class="pf_list_icon is-list" aria-hidden="true"><span></span><span></span><span></span></span>';
 
-function initOne(root) {
-  if (root.dataset.ffgReady) return;
+function initOne(root, { order = VERTICAL_ORDER, fade = false, onFilter, onView }) {
+  if (root.dataset.ffgReady) return undefined;
   const bar = root.querySelector('[data-anm-ffg-bar]');
   const list = root.querySelector('[data-anm-ffg-list]');
-  if (!bar || !list) return;
+  if (!bar || !list) return undefined;
   root.dataset.ffgReady = 'true';
 
   const items = Array.from(list.querySelectorAll('[data-anm-ffg-item]'));
-  if (!items.length) return;
+  if (!items.length) return undefined;
 
   // Each item's vertical: the bound attribute, or the vertical stat's text as a fallback.
   const data = items.map((item) => {
@@ -100,7 +101,7 @@ function initOne(root) {
   const found = new Map();
   data.forEach((d) => { if (d.key && !found.has(d.key)) found.set(d.key, d.label); });
   const keys = Array.from(found.keys()).sort((a, b) => {
-    const ia = VERTICAL_ORDER.indexOf(a), ib = VERTICAL_ORDER.indexOf(b);
+    const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
   });
   const filters = [{ key: 'all', label: 'All' }, ...keys.map((k) => ({ key: k, label: found.get(k) }))];
@@ -201,6 +202,37 @@ function initOne(root) {
     return out;
   }
 
+  // The "fade" option: rows fade out, the filter or view changes, rows fade in. Nothing moves, because a transform
+  // on a row would drag along anything position: fixed inside it (the Stories page's image window).
+  // It always applies the latest filter and view, so a click halfway through can't leave them out of step.
+  function fadeSwap() {
+    if (viewTl) viewTl.kill();
+    const els = data.map((d) => d.item);
+    gsap.killTweensOf(els);
+    const onScreen = () => els.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height && r.bottom > 0 && r.top < window.innerHeight;
+    });
+    const tl = gsap.timeline();
+    viewTl = tl;
+    const leaving = onScreen();
+    if (leaving.length) tl.to(leaving, { opacity: 0, duration: FADE, ease: 'power2.in' });
+    tl.add(() => {
+      data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, activeFilter)));
+      const grid = viewMode === 'grid';
+      const viewChanged = root.classList.contains(GRID) !== grid;
+      root.classList.toggle(GRID, grid);
+      if (viewChanged) onView?.(viewMode);
+      gsap.set(els, { clearProps: 'opacity' });
+      const entering = onScreen();
+      if (entering.length) {
+        gsap.fromTo(entering, { opacity: 0 }, {
+          opacity: 1, duration: VIEW_OUT, ease: 'power2.out', stagger: VIEW_OUT_STAGGER, clearProps: 'opacity',
+        });
+      }
+    });
+  }
+
   function applyFilter(key, instant) {
     if (key === activeFilter && !instant) return;
     activeFilter = key;
@@ -212,6 +244,7 @@ function initOne(root) {
       data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, key)));
       return;
     }
+    if (fade) { fadeSwap(); return; }
 
     const was = new Map(data.map((d) => [d.item, visible(d)]));
     const oldRects = new Map();
@@ -246,6 +279,7 @@ function initOne(root) {
     if (mode === viewMode && !instant) return;
     viewMode = mode;
     markActive(viewBtns, 'view', mode);
+    if (fade && !instant) { fadeSwap(); return; }
 
     if (viewTl) { viewTl.kill(); viewTl = null; }
     const els = data.map((d) => d.item);
@@ -256,6 +290,7 @@ function initOne(root) {
       root.classList.toggle(GRID, mode === 'grid');
       gsap.set(all, { clearProps: 'opacity,transform' });
       root.classList.remove(MORPH);
+      onView?.(mode);
       return;
     }
 
@@ -293,7 +328,11 @@ function initOne(root) {
   }
 
   filterBtns.forEach((b) => {
-    b.addEventListener('click', () => applyFilter(b.dataset.filter, reduce));
+    b.addEventListener('click', () => {
+      if (b.dataset.filter === activeFilter) return;
+      applyFilter(b.dataset.filter, reduce);
+      onFilter?.(found.get(activeFilter) || '');
+    });
   });
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, reduce)));
 
@@ -314,10 +353,24 @@ function initOne(root) {
   applyFilter('all', true);
   setView(viewMode, true);
   root.classList.add('is-ffg-ready');
+
+  return {
+    types: keys.map((k) => found.get(k)),
+    filter(type) {
+      const key = type ? slug(type) : 'all';
+      if (key !== activeFilter && (key === 'all' || found.has(key))) applyFilter(key, reduce);
+    },
+  };
 }
 
-export function initPortfolioLists() {
-  if (!gsap) return;
+// Options, all optional (Portfolio and Team pass none):
+//   order      tab order, as slugs; other values come after, alphabetically
+//   fade       true: filter and view changes only fade, nothing moves
+//   onFilter   called with the type's name ('' = All) when a visitor clicks a tab
+//   onView     called with 'list' or 'grid' once the layout has changed, and at the start
+// Returns one { types, filter(type) } per list on the page.
+export function initPortfolioLists(options = {}) {
+  if (!gsap) return [];
   ensureEases();
-  document.querySelectorAll('[data-anm-flip-filter]').forEach(initOne);
+  return Array.from(document.querySelectorAll('[data-anm-flip-filter]'), (root) => initOne(root, options)).filter(Boolean);
 }

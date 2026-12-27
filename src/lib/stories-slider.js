@@ -18,6 +18,8 @@
 //     data-anm-slider-blur       blur on the images in px, 0 turns it off, default 40
 //     data-anm-slider-blur-angle direction in degrees (0 = sideways, 90 = up/down), or "random" for a
 //                                different direction per image on every load (default)
+//     data-anm-slider-blur-soft  a little blur in every direction on top, in px, to smooth it out, default 6
+//                                (the blur clears while a card is hovered or focused, see image-blur.js)
 //     data-anm-slider-infinite / -pause-hover / -keyboard / -center-mode / -mode (snap|free) / -free-snap
 //   [data-anm-slider-track]      the Collection List's list element
 //   [data-anm-slider-slide]      each Collection Item
@@ -28,6 +30,9 @@
 // A card opens its External Link in a new tab when it has one, otherwise /stories/<slug>.
 // Easing is power3.inOut / inertia with full edge resistance: no bounce or overshoot.
 import { gsap } from './gsap-global.js';
+import { blurImage } from './image-blur.js';
+import { setStoryLinks } from './story-links.js';
+import './image-blur.css';
 import { Draggable as BundledDraggable } from 'gsap/Draggable';
 import { InertiaPlugin as BundledInertia } from 'gsap/InertiaPlugin';
 
@@ -48,6 +53,7 @@ var DEFAULTS = {
   'free-snap': true,
   blur: 40,
   'blur-angle': 'random',
+  'blur-soft': 6,
 };
 
 function getConfig(el, attr) {
@@ -64,23 +70,6 @@ function slidesPerView(cfg) {
   if (window.matchMedia('(max-width: 479px)').matches) return mobile;
   if (window.matchMedia('(max-width: 991px)').matches) return tablet;
   return desktop;
-}
-
-// The shared one-direction blur filter (blurs along its own x axis), added to the page once.
-function ensureBlurFilter() {
-  var node = document.getElementById('st-blur-node');
-  if (node) return node;
-  var ns = 'http://www.w3.org/2000/svg';
-  var svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('width', '0');
-  svg.setAttribute('height', '0');
-  svg.style.position = 'absolute';
-  // A big filter region: the blurred layer is turned to the blur angle, so the picture reaches past its box.
-  svg.innerHTML = '<filter id="st-blur" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">' +
-    '<feGaussianBlur id="st-blur-node" stdDeviation="0 0" edgeMode="duplicate"/></filter>';
-  document.body.appendChild(svg);
-  return document.getElementById('st-blur-node');
 }
 
 // Test-only: true when this browser loads local code (localStorage.noaDev), never for site visitors.
@@ -106,23 +95,9 @@ function blurPanel(slider, blur) {
     blur.set(input.value);
   }
   input.addEventListener('input', update);
-  box.querySelector('button').addEventListener('click', function () { blur.shuffle(true); });
+  box.querySelector('button').addEventListener('click', function () { blur.shuffle(); });
   document.body.appendChild(box);
   update();
-}
-
-function setLinks(root) {
-  [].forEach.call(root.querySelectorAll('[data-st-slug]'), function (a) {
-    var ext = (a.getAttribute('data-st-ext') || '').trim();
-    var slug = (a.getAttribute('data-st-slug') || '').trim();
-    if (ext) {
-      a.setAttribute('href', ext);
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener');
-    } else if (slug) {
-      a.setAttribute('href', '/stories/' + slug);
-    }
-  });
 }
 
 function initSlider(root) {
@@ -131,7 +106,7 @@ function initSlider(root) {
   var track = slider.querySelector('[data-anm-slider-track]');
   var slides = [].slice.call(slider.querySelectorAll('[data-anm-slider-slide]'));
   if (!track || !slides.length) return;
-  setLinks(root);
+  setStoryLinks(root);
 
   // The loop needs three more cards than are in view, or a gap shows at the side while it moves.
   var real = slides.length;
@@ -384,39 +359,22 @@ function initSlider(root) {
     else if (!s.dragging) startAuto();
   });
 
-  // Directional blur on the card images. SVG blurs only along x or y, so for any angle each image sits in
-  // two layers: the outer one is turned to the angle and blurred along its own x, the inner one turns the
-  // picture back. The result is the picture, upright, smeared along the angle. One shared filter.
-  var blurNode = ensureBlurFilter();
-  var blurLayers = [];
-  images.forEach(function (img) {
-    if (!img) return;
-    var outer = document.createElement('div');
-    var inner = document.createElement('div');
-    outer.className = 'st_blur_o';
-    inner.className = 'st_blur_i';
-    img.parentNode.insertBefore(outer, img);
-    outer.appendChild(inner);
-    inner.appendChild(img);
-    blurLayers.push([outer, inner]);
-  });
-  // Angle: a number gives every image that direction; "random" gives each image its own, new on every load.
-  var angleCfg = getConfig(slider, 'blur-angle');
-  function shuffle(random) {
-    blurLayers.forEach(function (l) {
-      var deg = random || angleCfg === 'random' ? Math.round(Math.random() * 180) : (+angleCfg || 0);
-      l[0].style.transform = deg ? 'rotate(' + deg + 'deg)' : '';
-      l[1].style.transform = deg ? 'rotate(' + -deg + 'deg)' : '';
+  // Motion blur on the card images; it clears while its card is hovered.
+  var angle = getConfig(slider, 'blur-angle');
+  var blurs = images.map(function (img, i) {
+    return img && blurImage(img, {
+      amount: getConfig(slider, 'blur'),
+      soft: getConfig(slider, 'blur-soft'),
+      angle: angle,
+      trigger: slides[i].querySelector('a') || slides[i],
+    });
+  }).filter(Boolean);
+  if (isDevMode()) {
+    blurPanel(slider, {
+      set: function (amount) { blurs.forEach(function (b) { b.set(amount); }); },
+      shuffle: function () { blurs.forEach(function (b) { b.turn('random'); }); },
     });
   }
-  function setAmount(amount) {
-    amount = Math.max(0, +amount || 0);
-    blurNode.setAttribute('stdDeviation', amount + ' 0');
-    slider.classList.toggle('has-blur', amount > 0);
-  }
-  shuffle();
-  setAmount(getConfig(slider, 'blur'));
-  if (isDevMode()) blurPanel(slider, { set: setAmount, shuffle: shuffle });
 
   layout();
   setupDrag();

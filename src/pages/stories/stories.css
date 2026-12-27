@@ -1,0 +1,49 @@
+/* Stories page. The resting look is in Webflow classes (sp_*, fs_* and the founders section's fv_*);
+   this file only adds what featured.js needs. */
+[data-fs-stage] { isolation: isolate; }
+[data-fs-stage] .w-dyn-empty { display: none; }
+
+/* Until the script has run, only the newest article shows. */
+[data-fs-stage]:not(.fs_ready) [data-fs-item]:not(:first-child) { visibility: hidden; }
+
+/* Only the selected article shows and can be clicked. The one being left keeps its image under the new one
+   (is-under) and its caption (is-leaving) until they are gone. */
+.fs_ready [data-fs-item] { visibility: hidden; pointer-events: none; }
+.fs_ready [data-fs-item].is-active { visibility: visible; pointer-events: auto; }
+.fs_ready [data-fs-item].is-under [data-fs-media],
+.fs_ready .fs_caption.is-leaving { visibility: visible; }
+
+[data-fs-tab] { cursor: pointer; }
+[data-fs-tab]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.fs_link:focus-visible { outline: 2px solid var(--_colour---font--inverse); outline-offset: -6px; }
+[data-fs-tab][hidden] { display: none; }
+
+/* Filter menu in the hero (filter.js). The button is in Webflow, the menu is added by the script. */
+.sp_filter_icon { display: block; width: 10px; height: 10px; margin-right: 2px; transform: rotate(135deg); }
+[data-sp-filter-btn] { cursor: pointer; }
+[data-sp-filter-btn]:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.sp_filter_menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  padding: var(--_spacing---space--2) 0;
+  border-bottom: 1px solid currentColor;
+  background: var(--_colour---surface--page);
+  visibility: hidden;
+}
+.is-open > .sp_filter_menu { visibility: visible; }
+.sp_filter_item {
+  display: block;
+  width: 100%;
+  padding: var(--_spacing---space--2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--_colour---font--tertiary);
+  text-align: left;
+  cursor: pointer;
+}
+.sp_filter_item:hover,
+.sp_filter_item[aria-checked="true"] { color: var(--_colour---font--primary); }
+.sp_filter_item:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
