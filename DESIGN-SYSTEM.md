@@ -174,7 +174,8 @@ If a dark section ever needs to flip colours, that's when to add a Lumos-style T
 
 | Component | Root | Notes |
 |---|---|---|
-| Team list | `pf_list_wrap` + `tl_wrap` | Reuses the Portfolio list shell and script (`pf_list_contain`, `pf_list_head`, `pf_list_title u-text-style-h2`, `pf_list_bar`), so the tabs, pill and list/grid toggle are identical. Rows: Team CMS list (sorted by Order) `tl_list` > `tl_item` > `tl_link` > `tl_media` > `tl_img` (Photo), `tl_name u-text-style-display` (36px), `tl_role u-text-style-h6` (20px), `tl_arrow`, two hidden `tl_slug` (Slug; Team group, which drives the tabs). Grid view = photo cards, in `team-list.css`. Links to `/team/<slug>` set by `team-list.js`. Figma 94:3259. |
+| Team hero | `sp_hero_wrap` | The Stories hero, same classes: `sp_hero_title` (h1) + `sp_hero_count` (`data-tl-count`), the number of people, counted from the list by `team-list.js`. |
+| Team list | `pf_list_wrap` + `tl_wrap` | Reuses the Portfolio list shell and script (`pf_list_contain`, `pf_list_bar`), so the tabs, pill and list/grid toggle are identical. Rows: Team CMS list (sorted by Order) `tl_list` > `tl_item` > `tl_link` > `tl_media` > `tl_img` (Photo), `tl_name u-text-style-display` (36px), `tl_role u-text-style-h6` (20px), `tl_arrow`, two hidden `tl_slug` (Slug; Team group, which drives the tabs). Grid view = photo cards, in `team-list.css`. Links to `/team/<slug>` set by `team-list.js`. Figma 94:3259. |
 
 ### Team profile (Team CMS template, `/team/<slug>`)
 

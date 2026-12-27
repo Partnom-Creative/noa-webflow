@@ -4,6 +4,7 @@
 // and swaps the Designer's placeholder arrow character for the client's dotted arrow.
 //
 // Markup lives in the Designer (Team page):
+//   section.sp_hero_wrap                                 same hero as /stories: h1 + [data-tl-count]
 //   section.pf_list_wrap.tl_wrap[data-anm-flip-filter]   data-ffg-noun="people", data-ffg-label
 //     [data-anm-ffg-bar]                                   empty; tabs + toggle are built in here
 //     .tl_list[data-anm-ffg-list]                          Team Collection List, sorted by Order
@@ -13,14 +14,18 @@
 //           .tl_name, .tl_role, .tl_arrow
 //           .tl_slug[data-tl-slug]                         hidden, Slug field
 //           .tl_slug[data-anm-ffg-vertical]                hidden, Team group field (drives the filter tabs)
-import { $$ } from '../../lib/dom.js';
+import { $, $$ } from '../../lib/dom.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
 
 export function initTeamLinks() {
-  $$('[data-tl-link]').forEach((link) => {
+  const links = $$('[data-tl-link]');
+  links.forEach((link) => {
     const slug = link.querySelector('[data-tl-slug]')?.textContent.trim();
     if (slug) link.setAttribute('href', `/team/${slug}`);
     const arrow = link.querySelector('.tl_arrow');
     if (arrow) arrow.innerHTML = dottedArrow('tl_arrow_icon');
   });
+  // The number beside the page title: everyone in the list.
+  const count = $('[data-tl-count]');
+  if (count) count.textContent = links.length;
 }
