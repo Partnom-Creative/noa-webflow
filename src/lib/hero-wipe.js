@@ -1,4 +1,4 @@
-// Hero titles (About, Portfolio, Team, Stories): the site's gradient wipe (wipe.js), played once on load.
+// Hero titles (About, Portfolio, Team, Stories, company pages): the site's gradient wipe (wipe.js), played once on load.
 // The parts start one after another, so the sweep runs through the first and spreads into the next.
 // Arriving through the page transition, it starts as the green hill clears the title; otherwise right away.
 //   heroWipe([first, second])

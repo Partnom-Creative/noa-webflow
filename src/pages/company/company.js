@@ -2,7 +2,7 @@
 //
 // Markup lives in the Designer (Portfolio Template page):
 //   .co_hero_img / .co_more_img      pairs: Hero Image, then Cover Image as the fallback
-//   .co_hero_title                   company name; its colour is set on the class in Webflow
+//   .co_hero_title                   company name; its colour is set on the class in Webflow (motion: company-hero.js)
 //   .co_info_*                       Portfolio Info rows, bound to the company's fields
 //     [data-co-website] > [data-co-website-text]   website link; the text is the Website Text field ("span.io")
 //     [data-co-sector], [data-co-vertical]          shown as "Energy & grid · The Infrastructure"
@@ -21,6 +21,7 @@
 // story (or the external article for news). Other Investments shows the next two companies by Order, wrapping.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 import { $, $$ } from '../../lib/dom.js';
+import { initCompanyHero } from './company-hero.js';
 import { initInfoIntro } from './info-intro.js';
 
 const ROWS = [
@@ -203,6 +204,7 @@ function initMore() {
 export function initCompany() {
   if (!$('.co_info_wrap') && !$('[data-co-stories-list]')) return;
   pickImages();
+  initCompanyHero();
   initInfo();
   initStories();
   initMore();
