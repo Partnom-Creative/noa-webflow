@@ -100,5 +100,9 @@ export function initStoriesList() {
       queue();
     },
   });
+  // The number beside the page title. The list holds every story, so its rows are the count.
+  const count = $('[data-sl-count]');
+  if (count) count.textContent = rows.length;
+
   rows.forEach((row) => near.observe(row.el)); // also reports rows a filter hides or brings back
 }
