@@ -14,11 +14,11 @@ import { createMarkWipe } from '../lib/mark-wipe.js';
 import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } from '../lib/transition-cover.js';
 
 // --- Timing (ms) ---
-const RISE = 1200;       // hill covers the page
-const LOGO_IN = 450;
-const LOGO_HOLD = 350;   // shortest time the logo stays on the new page
-const LOGO_OUT = 250;
-const LEAVE = 1200;      // hill uncovers the new page
+const RISE = 950;       // hill covers the page
+const LOGO_IN = 300;
+const LOGO_HOLD = 150;   // shortest time the logo stays on the new page
+const LOGO_OUT = 150;
+const LEAVE = 900;      // hill uncovers the new page
 const ENTER_AT = 0.5;    // share of LEAVE after which the new page's own animations start
 const MAX_WAIT = 3000;   // never hold a slow page back longer than this
 
