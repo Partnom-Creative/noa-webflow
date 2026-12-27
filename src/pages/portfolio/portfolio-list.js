@@ -65,7 +65,7 @@ const slug = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 const ICON_GRID = '<span class="pf_list_icon is-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>';
 const ICON_LIST = '<span class="pf_list_icon is-list" aria-hidden="true"><span></span><span></span><span></span></span>';
 
-function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
+function initOne(root, { order = VERTICAL_ORDER, listParts, onView, onFilter }) {
   if (root.dataset.ffgReady) return;
   const bar = root.querySelector('[data-anm-ffg-bar]');
   const list = root.querySelector('[data-anm-ffg-list]');
@@ -154,6 +154,7 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
   let activeFilter = 'all';
   let viewMode = root.dataset.defaultView === 'grid' ? 'grid' : 'list';
   let viewTl = null;
+  let filterTl = null; // only used with "listParts"
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const visible = (d) => !d.item.classList.contains(HIDDEN);
   const matches = (d, key) => key === 'all' || d.key === key;
@@ -204,10 +205,11 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
 
   // The "listParts" option (the Stories page). A transform on a list row would drag along the position: fixed image
   // inside it, so rows only fade and just their parts (the text) move. Grid cards move whole, as on the Portfolio.
-  // View changes are the Portfolio's: out one after another, swap, in one by one. Filters only fade.
+  // The view change is the Portfolio's: out one after another, swap, in one by one. Filters: see filterRows.
   // It always applies the latest filter and view, so a click halfway through can't leave them out of step.
-  function swapWithParts(isView) {
+  function swapWithParts() {
     if (viewTl) viewTl.kill();
+    finishFilter();
     const els = data.map((d) => d.item);
     const parts = els.flatMap(listParts);
     gsap.killTweensOf([...els, ...parts]);
@@ -224,7 +226,6 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
     const leaving = onScreen();
     const outEach = each(leaving.length || 1, VIEW_OUT_STAGGER, 0.25);
     leaving.forEach((el, i) => {
-      if (!isView) { tl.to(el, { opacity: 0, duration: FADE, ease: 'power2.in' }, 0); return; }
       tl.to(el, { opacity: 0, duration: VIEW_OUT, ease: 'power2.in' }, i * outEach);
       tl.to(movers(el), { y: -VIEW_SHIFT, duration: VIEW_OUT, ease: 'power2.in' }, i * outEach);
     });
@@ -239,16 +240,91 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
       const inEach = each(entering.length || 1, VIEW_IN_STAGGER, 0.6);
       const tin = gsap.timeline();
       entering.forEach((el, i) => {
-        if (!isView) {
-          tin.fromTo(el, { opacity: 0 }, {
-            opacity: 1, duration: VIEW_OUT, ease: 'power2.out', clearProps: 'opacity',
-          }, i * VIEW_OUT_STAGGER);
-          return;
-        }
         tin.fromTo(el, { opacity: 0 }, { opacity: 1, duration: VIEW_IN, ease: 'power3.out', clearProps: 'opacity' }, i * inEach);
         tin.fromTo(movers(el), { y: VIEW_SHIFT }, { y: 0, duration: VIEW_IN, ease: 'power3.out', clearProps: 'transform' }, i * inEach);
       });
       tl.add(tin);
+    });
+  }
+
+  const LAYOUT_PROPS = 'position,top,left,width,height,margin,opacity,transform';
+
+  // Jumps a running filter animation to its end and drops what it left on the items ("listParts" lists only).
+  function finishFilter() {
+    if (!filterTl) return;
+    filterTl.progress(1).kill();
+    filterTl = null;
+    gsap.killTweensOf(data.map((d) => d.item));
+    gsap.set(data.map((d) => d.item), { clearProps: LAYOUT_PROPS });
+  }
+
+  // The filter animation below (Flip) for the rows of a "listParts" list, with the same timing. Flip moves things
+  // with transforms, which these rows can't have, so they travel with "top", and new rows scale through their parts,
+  // around the middle of the row.
+  function filterRows(key) {
+    const old = new Map();
+    data.forEach((d) => {
+      if (!visible(d)) return;
+      old.set(d.item, { rect: d.item.getBoundingClientRect(), opacity: +getComputedStyle(d.item).opacity });
+    });
+    if (filterTl) filterTl.kill();
+    const els = data.map((d) => d.item);
+    const parts = els.flatMap(listParts);
+    gsap.killTweensOf([...els, ...parts]);
+    gsap.set(els, { clearProps: LAYOUT_PROPS });
+    gsap.set(parts, { clearProps: 'transform,transformOrigin' });
+    data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, key)));
+
+    const staying = data.filter((d) => old.has(d.item) && matches(d, key));
+    const entering = data.filter((d) => !old.has(d.item) && matches(d, key));
+    const leaving = data.filter((d) => old.has(d.item) && !matches(d, key));
+
+    // Read everything first, then write.
+    const delays = delaysByDistance(staying, new Map(staying.map((d) => [d.item, old.get(d.item).rect])));
+    const shift = new Map(staying.map((d) => [d.item, old.get(d.item).rect.top - d.item.getBoundingClientRect().top]));
+    const origins = new Map();
+    entering.forEach((d) => {
+      const row = d.item.getBoundingClientRect();
+      listParts(d.item).forEach((part) => {
+        const b = part.getBoundingClientRect();
+        origins.set(part, `${row.left + row.width / 2 - b.left}px ${row.top + row.height / 2 - b.top}px`);
+      });
+    });
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        filterTl = null;
+        leaving.forEach((d) => d.item.classList.add(HIDDEN));
+        gsap.set(els, { clearProps: LAYOUT_PROPS });
+        onFilter?.();
+      },
+    });
+    filterTl = tl;
+
+    // Rows that drop out stay where they were, out of the flow, and fade fast.
+    leaving.forEach((d) => {
+      const { rect } = old.get(d.item);
+      d.item.classList.remove(HIDDEN);
+      gsap.set(d.item, { position: 'absolute', top: 0, left: 0, width: rect.width, height: rect.height, margin: 0 });
+    });
+    const zero = leaving.map((d) => d.item.getBoundingClientRect());
+    leaving.forEach((d, i) => {
+      const { rect, opacity } = old.get(d.item);
+      gsap.set(d.item, { top: rect.top - zero[i].top, left: rect.left - zero[i].left });
+      tl.fromTo(d.item, { opacity }, { opacity: 0, duration: FADE, ease: EASE }, 0);
+    });
+    staying.forEach((d) => {
+      tl.fromTo(d.item, { position: 'relative', top: shift.get(d.item), opacity: old.get(d.item).opacity }, {
+        top: 0, opacity: 1, duration: DURATION, ease: EASE,
+      }, delays.get(d.item) || 0);
+    });
+    entering.forEach((d) => {
+      tl.fromTo(d.item, { opacity: 0 }, { opacity: 1, duration: DURATION * 1.3, ease: EASE }, 0);
+      listParts(d.item).forEach((part) => {
+        tl.fromTo(part, { scale: ENTER_SCALE, transformOrigin: origins.get(part) }, {
+          scale: 1, duration: DURATION * 1.3, ease: EASE, clearProps: 'transform,transformOrigin',
+        }, 0);
+      });
     });
   }
 
@@ -263,7 +339,10 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
       data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, key)));
       return;
     }
-    if (listParts) { swapWithParts(false); return; }
+    if (listParts) {
+      if (viewTl) { swapWithParts(); return; } // mid view change: that one picks the new filter up
+      if (viewMode !== 'grid') { filterRows(key); return; }
+    }
 
     const was = new Map(data.map((d) => [d.item, visible(d)]));
     const oldRects = new Map();
@@ -275,7 +354,8 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
 
     const survivors = data.filter((d) => was.get(d.item) && matches(d, key));
     const delays = delaysByDistance(survivors, oldRects);
-    const master = gsap.timeline();
+    const master = gsap.timeline({ onComplete: () => { if (filterTl === master) filterTl = null; onFilter?.(); } });
+    if (listParts) filterTl = master;
     data.forEach((d) => {
       const now = matches(d, key);
       if (!was.get(d.item) && !now) return;
@@ -298,7 +378,7 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
     if (mode === viewMode && !instant) return;
     viewMode = mode;
     markActive(viewBtns, 'view', mode);
-    if (listParts && !instant) { swapWithParts(true); return; }
+    if (listParts && !instant) { swapWithParts(); return; }
 
     if (viewTl) { viewTl.kill(); viewTl = null; }
     const els = data.map((d) => d.item);
@@ -357,6 +437,7 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (viewTl) { viewTl.progress(1).kill(); viewTl = null; }
+      finishFilter();
       root.classList.remove(MORPH);
       data.forEach((d) => {
         gsap.killTweensOf(d.item);
@@ -376,8 +457,9 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
 
 // Options, all optional (Portfolio and Team pass none):
 //   order      tab order, as slugs; other values come after, alphabetically
-//   listParts  (item) => elements: in the list, move only these and never the row itself (see swapWithParts)
+//   listParts  (item) => elements: in the list, move only these and never the row itself (see swapWithParts, filterRows)
 //   onView     called with 'list' or 'grid' once the layout has changed, and at the start
+//   onFilter   called when a filter's animation has ended
 export function initPortfolioLists(options = {}) {
   if (!gsap) return;
   ensureEases();

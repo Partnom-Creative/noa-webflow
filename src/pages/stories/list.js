@@ -99,6 +99,7 @@ export function initStoriesList() {
       rows.forEach((row) => { if (row.near || row.blur) setBlur(row); });
       queue();
     },
+    onFilter: queue,
   });
   // The number beside the page title. The list holds every story, so its rows are the count.
   const count = $('[data-sl-count]');
