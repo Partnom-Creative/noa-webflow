@@ -15,6 +15,7 @@
 import { $$ } from '../../lib/dom.js';
 import { gsap, ScrollTrigger, SplitText } from '../../lib/gsap-global.js';
 import { initReveal } from '../../lib/gradient-reveal.js';
+import { onPageEnter } from '../../lib/page-enter.js';
 import { scramble } from '../../lib/scramble.js';
 
 const DURATION = 1;
@@ -84,6 +85,7 @@ export async function initProfileIntro() {
 
   // Measure lines with the real fonts, but never hold the page back for a slow font.
   await Promise.race([document.fonts.ready, new Promise((r) => { setTimeout(r, 1200); })]);
+  await new Promise((r) => { onPageEnter(r); }); // under the page transition: wait until the page shows
 
   const stacked = matchMedia('(max-width: 991px)').matches;
   const small = stacked ? 0.9 : null;

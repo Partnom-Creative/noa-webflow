@@ -1,0 +1,253 @@
+// Page transition, on every link to another page of the site.
+//   1. A soft green hill rises from the bottom of the screen and swells until its dark core fills it.
+//   2. The noa logo sweeps in on the solid colour, and the browser goes to the next page.
+//   3. The next page opens already covered (src/loader.js paints that before anything else). The logo fades,
+//      and the hill shrinks away through the top, uncovering the page from the bottom up.
+// The hill is Annnimate's Gradient Reveal (https://annnimate.com/animations/gradient-reveal), played on a timer
+// instead of by scrolling, starting and ending off screen, with see-through outer bands so it blends into any page.
+//
+// Load animations wait for step 3 through onPageEnter() (src/lib/page-enter.js).
+// Left alone: links to other sites, new tabs, files, #anchors, the browser's back and forward, visitors who
+// prefer reduced motion, and any link (or parent of one) with the attribute  data-no-transition .
+// For tuning, in the console:  noaTransition.scrub(0 to 2)  (1 = covered),  noaTransition.clear()
+import { createMarkWipe } from '../lib/mark-wipe.js';
+import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } from '../lib/transition-cover.js';
+
+// --- Timing (ms) ---
+const RISE = 1200;       // hill covers the page
+const LOGO_IN = 450;
+const LOGO_HOLD = 350;   // shortest time the logo stays on the new page
+const LOGO_OUT = 250;
+const LEAVE = 1200;      // hill uncovers the new page
+const ENTER_AT = 0.5;    // share of LEAVE after which the new page's own animations start
+const MAX_WAIT = 3000;   // never hold a slow page back longer than this
+
+// --- Look ---
+const TINT = '#4b5e42';   // the gradient: a pale version of this, then this, then the solid colour
+const BANDS = 40;
+const FADE_BANDS = 0.3;  // share of the bands, from the outside, that go from see-through to solid
+const BLUR = 28;         // px, grows with the hill
+const BLUR_GROW = 1.5;
+
+// --- Hill shape: a = peak height, b = base lift (screen heights), s = spread, q = flatness of the shoulders ---
+const OFF = -0.2;                      // base lift that puts the whole hill off screen
+const RISE_FROM = { s: 0.2, q: 2 };
+const LEAVE_TO = { s: 0.5, q: 2 };
+const FULL = { b: 0.3, s: 0.56, q: 2.6 };
+const CORE = 0.42;                     // share of the hill that is the solid colour
+const COVER_AT = 0.9;                  // progress at which the core reaches both sides
+const SWELL = 1.7;
+const SAMPLES = 96;
+const OVERLAP = 1.5;
+const EDGE = 0.92;                     // the hill stops just past full cover, so no time is spent on plain dark
+const SCALE = 0.5;                     // canvas resolution; it is blurred, so half is plenty and stays smooth
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const sineInOut = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+const COLORS = (() => {
+  const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+  const tint = hex(TINT), pale = [249, 250, 247], solid = hex(COVER_COLOR);
+  const stops = [mix(tint, pale, 0.82), mix(tint, pale, 0.45), tint, mix(tint, solid, 0.55), solid];
+  return Array.from({ length: BANDS }, (_, k) => {
+    const f = ((k + 0.5) / (BANDS + 0.5)) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(f));
+    const rgb = stops[i].map((v, j) => Math.round(lerp(v, stops[i + 1][j], f - i)));
+    return `rgba(${rgb.join(',')},${sineInOut(Math.min(1, (k + 1) / (BANDS * FADE_BANDS))).toFixed(3)})`;
+  });
+})();
+
+function createCover() {
+  const el = document.createElement('div');
+  el.className = 'pt_cover';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<canvas class="pt_canvas"></canvas><svg class="pt_logo" viewBox="${LOGO_VIEWBOX}"><path fill="${LOGO_COLOR}" d="${LOGO_PATH}"/></svg>`;
+  const canvas = el.firstChild;
+  const logo = el.lastChild;
+  logo.style.width = LOGO_SIZE;
+  const ctx = canvas.getContext('2d');
+  const wipe = createMarkWipe(logo, [logo.querySelector('path')]);
+  const block = (e) => e.preventDefault(); // no scrolling under the cover
+  el.addEventListener('wheel', block, { passive: false });
+  el.addEventListener('touchmove', block, { passive: false });
+  document.documentElement.appendChild(el);
+
+  const pad = Math.ceil(BLUR * (1 + BLUR_GROW) * 2);
+  const hs = new Float32Array(SAMPLES + 1);
+  let W, H, unit, peak, last = [0, false];
+
+  function measure() {
+    W = el.clientWidth || 1;
+    H = el.clientHeight || 1;
+    unit = Math.max(W, H * 0.9);
+    Object.assign(canvas.style, { left: -pad + 'px', top: -pad + 'px', width: W + 2 * pad + 'px', height: H + 2 * pad + 'px' });
+    canvas.width = Math.round((W + 2 * pad) * SCALE);
+    canvas.height = Math.round((H + 2 * pad) * SCALE);
+    // Peak height at which the core reaches both sides of this screen exactly at COVER_AT.
+    const e = COVER_AT ** SWELL;
+    peak = Math.max(...[RISE_FROM, LEAVE_TO].map((from) => {
+      const s = lerp(from.s, FULL.s, COVER_AT) * unit, q = lerp(from.q, FULL.q, COVER_AT);
+      return ((1 + pad / H) / CORE - lerp(OFF, FULL.b, e)) / Math.exp(-0.5 * ((W / 2 + pad) / s) ** q) / e;
+    }));
+  }
+
+  // The strip between two contours of the hill, reaching a little under the next one so no seam shows.
+  function band(outer, inner, flip) {
+    const x = (i) => -pad + (i / SAMPLES) * (W + 2 * pad);
+    const y = (v) => (flip ? v : H - v);
+    ctx.beginPath();
+    for (let i = 0; i <= SAMPLES; i++) ctx.lineTo(x(i), y(outer * hs[i]));
+    for (let i = SAMPLES; i >= 0; i--) ctx.lineTo(x(i), y(inner === null ? -pad - H : inner * hs[i] - OVERLAP));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // p: 0 = off screen, 1 = covered. top: the hill hangs from the top instead of standing on the bottom.
+  function draw(p, top) {
+    last = [p, top];
+    const from = top ? LEAVE_TO : RISE_FROM;
+    const e = p ** SWELL;
+    const a = peak * e, b = lerp(OFF, FULL.b, e), s = lerp(from.s, FULL.s, p) * unit, q = lerp(from.q, FULL.q, p);
+    for (let i = 0; i <= SAMPLES; i++) {
+      const u = Math.abs(-pad + (i / SAMPLES) * (W + 2 * pad) - W / 2) / s;
+      hs[i] = (a * Math.exp(-0.5 * u ** q) + b) * H;
+    }
+    canvas.style.filter = `blur(${Math.round(BLUR * (1 + BLUR_GROW * e) * 2) / 2}px)`;
+    ctx.setTransform(SCALE, 0, 0, SCALE, pad * SCALE, pad * SCALE);
+    ctx.clearRect(-pad, -pad, W + 2 * pad, H + 2 * pad);
+    const covered = p >= 1 || CORE * hs[0] >= H + pad;
+    el.style.background = covered ? COVER_COLOR : '';
+    if (covered) return;
+    for (let k = 0; k < BANDS; k++) {
+      ctx.fillStyle = COLORS[k];
+      band(1 - ((1 - CORE) * k) / BANDS, 1 - ((1 - CORE) * (k + 1)) / BANDS, top);
+    }
+    ctx.fillStyle = COVER_COLOR;
+    band(CORE, null, top);
+  }
+
+  const onResize = () => { measure(); draw(last[0], last[1]); };
+  window.addEventListener('resize', onResize);
+  measure();
+  wipe.configure({ angle: 125, soft: 0.6, from: '#f9f9f3', to: LOGO_COLOR });
+
+  return {
+    draw,
+    logoIn: (p) => { logo.style.opacity = 1; if (p < 1) wipe.set(p); else wipe.off(); },
+    logoOpacity: (o) => { logo.style.opacity = o; },
+    remove() { window.removeEventListener('resize', onResize); el.remove(); },
+  };
+}
+
+// Calls fn(0..1) every frame. A slow frame delays it rather than making it jump, and a timer
+// finishes it when frames stop altogether (tab in the background).
+function animate(duration, fn) {
+  return new Promise((resolve) => {
+    let t = 0, last = null, ended = false;
+    const end = () => { if (ended) return; ended = true; clearTimeout(timer); fn(1); resolve(); };
+    const timer = setTimeout(end, duration * 3 + 500);
+    fn(0);
+    requestAnimationFrame(function frame(now) {
+      if (ended) return;
+      if (last !== null) t += Math.min(50, now - last);
+      last = now;
+      if (t >= duration) { end(); return; }
+      fn(t / duration);
+      requestAnimationFrame(frame);
+    });
+  });
+}
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const root = document.documentElement;
+let cover = null;
+let leaving = false;
+
+function clear() {
+  if (cover) cover.remove();
+  cover = null;
+  leaving = false;
+}
+
+// --- Old page: cover it, then go ---
+async function leave(href) {
+  leaving = true;
+  const hint = document.createElement('link'); // fetch the next page while the hill rises
+  hint.rel = 'prefetch';
+  hint.href = href;
+  document.head.appendChild(hint);
+
+  if (cover) cover.remove();
+  const mine = cover = createCover();
+  mine.logoOpacity(0);
+  await animate(RISE, (t) => mine.draw(t < 1 ? EDGE * t : 1, false)); // the swell speeds up by itself
+  await animate(LOGO_IN, (t) => mine.logoIn(sineInOut(t)));
+  if (cover !== mine) return;
+  try { sessionStorage.setItem(FLAG, String(Date.now())); } catch (e) { /* the next page just opens uncovered */ }
+  location.href = href;
+  setTimeout(() => { if (cover === mine) clear(); }, 12000); // the browser never left (e.g. it was a download)
+}
+
+// --- New page: it is already covered; uncover it ---
+function pageEntered() {
+  if (!root.hasAttribute('data-page-entering')) return;
+  root.removeAttribute('data-page-entering');
+  document.dispatchEvent(new Event('noa:page-enter'));
+}
+
+async function enter() {
+  const mine = cover = createCover();
+  mine.draw(1, true);
+  mine.logoIn(1);
+  root.removeAttribute('data-page-cover'); // same picture, now ours to animate
+  await Promise.all([
+    wait(LOGO_HOLD),
+    Promise.race([Promise.all([window.noaPageReady, document.fonts && document.fonts.ready]), wait(MAX_WAIT)]),
+  ]);
+  await animate(LOGO_OUT, (t) => mine.logoOpacity(1 - t));
+  await animate(LEAVE, (t) => {
+    mine.draw(EDGE * (1 - t), true);
+    if (t >= ENTER_AT) pageEntered();
+  });
+  if (cover === mine) clear();
+}
+
+function nextPage(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self') || a.closest('[data-no-transition]')) return null;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return null;
+  if (url.pathname === location.pathname && url.search === location.search) return null;
+  if (/\.(?!html?$)[a-z0-9]{2,5}$/i.test(url.pathname)) return null; // a file
+  return url.href;
+}
+
+export function initPageTransition() {
+  if (root.hasAttribute('data-page-cover')) enter();
+
+  // On window, so a page's own click handlers go first and can cancel the click.
+  window.addEventListener('click', (e) => {
+    if (leaving) { if (e.target.closest && e.target.closest('a[href]')) e.preventDefault(); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const href = nextPage(e);
+    if (!href) return;
+    e.preventDefault();
+    leave(href);
+  });
+
+  // Browsers keep the old page for the back button: put it away uncovered.
+  window.addEventListener('pagehide', (e) => { if (e.persisted) clear(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) clear(); });
+
+  window.noaTransition = {
+    scrub(v) {
+      cover = cover || createCover();
+      cover.logoOpacity(v === 1 ? 1 : 0);
+      if (v === 1) cover.logoIn(1);
+      cover.draw(v <= 1 ? v : 2 - v, v > 1);
+    },
+    clear,
+  };
+}

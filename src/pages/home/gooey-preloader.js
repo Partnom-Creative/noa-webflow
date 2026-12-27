@@ -18,11 +18,13 @@
 // Repeat visits: after the first full run in a browser tab, a reload plays a short version (the blobs
 // close in and the logo draws in about half a second, then the circle opens a little faster).
 // data-repeat="full" turns that off; data-repeat-duration sets the short build-up (0.3-1.5s, default 0.6).
+// Arriving from another page of the site: the page transition is the intro, so the loader is skipped.
 // Events on the hero (all bubble): `anm:preloader-start` when it (re)starts, `anm:preloader-reveal`
 // while the circle is opening (the hero text starts on this), `anm:preloader-done` when it finishes.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 import { createMarkWipe } from '../../lib/mark-wipe.js';
 import { toAngle } from '../../lib/gradient-reveal.js';
+import { onPageEnter } from '../../lib/page-enter.js';
 
 export function initGooeyPreloader() {
 
@@ -254,7 +256,8 @@ export function initGooeyPreloader() {
     tl.call(emit, ['reveal'], OPEN_AT + reveal * 0.45);
     exitTl = tl;
   }
-  function done() {
+  function done() { settle(); emit('done'); }
+  function settle() {
     gsap.set(page, { clearProps: 'opacity' });
     if (mark) gsap.set(mark, { autoAlpha: 0 });
     gsap.set(loader, { autoAlpha: 0 });
@@ -263,7 +266,6 @@ export function initGooeyPreloader() {
     loader.setAttribute('aria-valuenow', '100');
     release();
     markSeen();
-    emit('done');
   }
   function finish() {
     running = false;
@@ -339,7 +341,10 @@ export function initGooeyPreloader() {
   measure();
   gsap.ticker.add(tick);
   if (document.fonts) document.fonts.ready.then(function () { if (running) measureCount(); });
-  play();
+  if (de.hasAttribute('data-page-entering')) {
+    settle();
+    onPageEnter(function () { emit('done'); }); // starts the hero text
+  } else play();
   // window.gooeyPreloader.play() replays (short if already seen); play({ full: true }) forces the full run.
   window.gooeyPreloader = { play: play };
 }

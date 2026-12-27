@@ -23,6 +23,7 @@
 // The reference draws its cards with three.js, and they always face the camera, so here they are DOM buttons
 // placed with the same camera maths (60 degree field of view). They stay sharp, focusable and clickable.
 import { gsap } from '../../lib/gsap-global.js';
+import { onPageEnter } from '../../lib/page-enter.js';
 
 // --- Reference settings (sizes are px at the sphere's centre depth) ---
 const S = {
@@ -715,8 +716,11 @@ export function createPortfolioHero(root) {
   if (reduce) {
     gate.then(skipIntro);
   } else {
-    gsap.fromTo(counter, { yPercent: 100 }, { yPercent: 0, duration: 0.75, delay: 0.5, ease: TEXT_EASE });
-    timers.push(setTimeout(() => gate.then(reveal), S.revealDelay * 1000));
+    gsap.set(counter, { yPercent: 100 });
+    onPageEnter(() => {
+      gsap.to(counter, { yPercent: 0, duration: 0.75, delay: 0.5, ease: TEXT_EASE });
+      timers.push(setTimeout(() => gate.then(reveal), S.revealDelay * 1000));
+    });
   }
 
   return {

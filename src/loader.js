@@ -8,6 +8,7 @@
 // The page then loads code from `npm run dev` on your machine instead of GitHub.
 // Turn it off with: delete localStorage.noaDev
 import routes from './routes.js';
+import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } from './lib/transition-cover.js';
 
 (function () {
   var me = document.currentScript;
@@ -47,6 +48,30 @@ import routes from './routes.js';
     return best;
   }
 
+  // Arriving through a page transition (src/global/page-transition.js): start covered, in the same colour and
+  // with the same logo the last page ended on, so there is no flash in between. page-transition.js takes over
+  // from here; if it never does, the cover comes off by itself.
+  function coverPage() {
+    var at = 0;
+    try { at = Number(sessionStorage.getItem(FLAG)); sessionStorage.removeItem(FLAG); } catch (e) {}
+    if (!at || Date.now() - at > 15000) return;
+    var html = document.documentElement;
+    var logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + LOGO_VIEWBOX + '"><path fill="' + LOGO_COLOR + '" d="' + LOGO_PATH + '"/></svg>';
+    var style = document.createElement('style');
+    style.textContent = 'html[data-page-cover]::before{content:"";position:fixed;inset:0;z-index:2147483000;background:' + COVER_COLOR +
+      ' url("data:image/svg+xml,' + encodeURIComponent(logo) + '") center/' + LOGO_SIZE + ' auto no-repeat}';
+    document.head.appendChild(style);
+    html.setAttribute('data-page-cover', '');
+    html.setAttribute('data-page-entering', '');
+    setTimeout(function () {
+      if (!html.hasAttribute('data-page-cover')) return;
+      html.removeAttribute('data-page-cover');
+      html.removeAttribute('data-page-entering');
+      document.dispatchEvent(new Event('noa:page-enter'));
+    }, 7000);
+  }
+  coverPage();
+
   // CSS goes in as early as possible (path is known before the body exists).
   css(base + 'global.css');
   var byPath = routeFor(location.pathname);
@@ -54,12 +79,16 @@ import routes from './routes.js';
 
   run(base + 'global.js');
 
+  // Resolves once this page's own code has run, so the transition only lifts off a finished page.
+  var pageDone;
+  window.noaPageReady = new Promise(function (resolve) { pageDone = resolve; });
+
   function start() {
     var name = (document.body && document.body.getAttribute('data-page')) || byPath;
-    if (!name) return;
-    if (!pages[name]) { console.warn('[noa] no page bundle called "' + name + '"'); return; }
+    if (!name) { pageDone(); return; }
+    if (!pages[name]) { console.warn('[noa] no page bundle called "' + name + '"'); pageDone(); return; }
     if (name !== byPath && pages[name].css) css(base + 'pages/' + name + '.css');
-    run(base + 'pages/' + name + '.js');
+    run(base + 'pages/' + name + '.js').then(pageDone);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

@@ -4,6 +4,10 @@
 import { ready } from '../lib/dom.js';
 import './global.css';
 import '../lib/gradient-reveal.css';
+import './page-transition.css';
+import { initPageTransition } from './page-transition.js';
+
+initPageTransition();
 
 ready(() => {
   document.documentElement.classList.add('js-ready');

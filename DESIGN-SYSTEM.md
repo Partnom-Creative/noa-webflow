@@ -238,6 +238,7 @@ noa's official arrow is the dotted, up-right one in `src/lib/dotted-arrow.js`. W
 
 The bundle (`src/pages/home/*`) finds sections by **data attributes** (`data-anm-*`, `data-fv-*`, `data-hero-*`), so most renames don't touch code. Exceptions:
 - `global.css` animates `nav_ticker_track`, and `global/index.js` copies its `data-ticker-half="a"` group into the `"b"` one, so only the first half is edited in Webflow.
+- Page transition (`src/global/page-transition.js`, every page, no Webflow markup): links to other pages of the site are covered by a green hill, then the logo on obsidian, then uncovered. Timing and colours are at the top of that file, the solid colour and logo in `src/lib/transition-cover.js`. Add the attribute `data-no-transition` to a link (or its parent) to skip it. Load animations must start through `onPageEnter()`.
 - `home.css` styles `nav_wrap`, `hero_wrap`, `hero_stage`, `hero_statement`, `hero_logo`, `gp_*`.
 - `hero-shrink.js` falls back to `.hero_stage`.
 - `column-gallery`, `edge-carousel`, `founder-video` use their `cg_` / `ec_` / `fv_` names and state classes (`is-expanded`, `is-preview`, `is-ready`, `ec_ready`, `fv_is-playing`, `fv_ready`). Changing those means changing the JS in the same release.

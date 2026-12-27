@@ -1,9 +1,7 @@
-// When a page's load animations may start. Used by the gradient reveal (every page) and the story header.
-// Today that is right away. For a page transition:
-//   1. put  data-page-entering  on <html> before the new page shows (the cover is still up)
-//   2. when the page comes into view, call  document.dispatchEvent(new Event('noa:page-enter'))
-//      after taking the attribute off: everything that waited then plays
-// If the new page's content is swapped in without a full load, also run the page's init again on it.
+// When a page's load animations may start. Anything that plays by itself on load should start through this.
+// Normally that is right away. When the visitor arrives through the page transition the page opens covered:
+// src/loader.js puts  data-page-entering  on <html>, and src/global/page-transition.js takes it off and fires
+// noa:page-enter  as the page comes into view. Everything that waited then plays.
 export function onPageEnter(fn) {
   if (!document.documentElement.hasAttribute('data-page-entering')) { fn(); return; }
   document.addEventListener('noa:page-enter', () => fn(), { once: true });
