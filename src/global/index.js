@@ -8,6 +8,14 @@ import '../lib/gradient-reveal.css';
 ready(() => {
   document.documentElement.classList.add('js-ready');
 
+  // Nav ticker: the second half is always a copy of the first, so the loop has no jump and the
+  // text only has to be edited once in Webflow. The movement itself is in global.css.
+  document.querySelectorAll('.nav_ticker_track').forEach((track) => {
+    const first = track.querySelector('[data-ticker-half="a"]');
+    const second = track.querySelector('[data-ticker-half="b"]');
+    if (first && second) second.replaceChildren(...first.cloneNode(true).childNodes);
+  });
+
   // Gradient reveal on any [data-anm-reveal] element. Loaded here, not imported at the top: this file
   // runs from the <head>, before Webflow's GSAP exists.
   if (document.querySelector('[data-anm-reveal]')) {

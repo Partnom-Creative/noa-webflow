@@ -1,3 +1,14 @@
 /* Site-wide CSS, loaded on every page from the <head>.
    Use it for things Webflow's Designer can't do well: :has(), custom properties,
    keyframes, third-party widget overrides, etc. */
+
+/* Nav ticker: the nav is on every page, so its endless scroll lives here. The track holds two
+   identical halves (index.js keeps them the same), so moving it by -50% loops without a jump. */
+@keyframes nav-ticker-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.nav_ticker_track { animation: nav-ticker-left 36s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nav_ticker_track { animation: none; }
+}

@@ -1,18 +1,6 @@
 /* Home page CSS. Moved from the Webflow page settings <head>. Loaded render-blocking by the loader. */
 /* Lumos switch (2026-12-09): old class names are kept next to the new ones until Webflow is published
-   with the new names. Remove the old ones (nav-wrapper, nav-ticker-track, hs_*, .hero) after that. */
-
-/* Nav ticker */
-@keyframes nav-ticker-left {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.nav-ticker-track, .nav_ticker_track {
-  animation: nav-ticker-left 36s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-ticker-track, .nav_ticker_track { animation: none; }
-}
+   with the new names. Remove the old ones (nav-wrapper, hs_*, .hero) after that. */
 
 /* Gooey preloader */
 .gp-loading, .gp-loading body { overflow: hidden; }

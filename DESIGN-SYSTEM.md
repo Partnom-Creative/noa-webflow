@@ -227,7 +227,8 @@ noa's official arrow is the dotted, up-right one in `src/lib/dotted-arrow.js`. W
 ## 7. Code that depends on class names
 
 The bundle (`src/pages/home/*`) finds sections by **data attributes** (`data-anm-*`, `data-fv-*`, `data-hero-*`), so most renames don't touch code. Exceptions:
-- `home.css` styles `nav_wrap`, `nav_ticker_track`, `hero_wrap`, `hero_stage`, `hero_statement`, `hero_logo`, `gp_*`.
+- `global.css` animates `nav_ticker_track`, and `global/index.js` copies its `data-ticker-half="a"` group into the `"b"` one, so only the first half is edited in Webflow.
+- `home.css` styles `nav_wrap`, `hero_wrap`, `hero_stage`, `hero_statement`, `hero_logo`, `gp_*`.
 - `hero-shrink.js` falls back to `.hero_stage`.
 - `column-gallery`, `edge-carousel`, `founder-video` use their `cg_` / `ec_` / `fv_` names and state classes (`is-expanded`, `is-preview`, `is-ready`, `ec_ready`, `fv_is-playing`, `fv_ready`). Changing those means changing the JS in the same release.
 
@@ -242,5 +243,5 @@ Webflow gotcha: a base class and a combo class can share a name (e.g. `nav_ticke
 1. Add NHG Display 400 to the Adobe kit and Geist Mono 500 in Webflow.
 2. Swap the hard-coded hex values in section 6 for colour variables.
 3. Leftovers: deleted 2026-12-09 (`p-body`, `cg_chapter(s)`, `cg_headline*`, `hero_meta_value`, `h2_title`, `hs_body`). Still there: the 19 `sphere-*` classes, which Webflow refuses to delete because something still uses them (not the home page: probably a component or another page), and `Body`, which is on the `<body>` tag.
-5. Remove the old class names kept in `home.css` (`nav-wrapper`, `nav-ticker-track`, `hs_*`, `.hero`) and the `.hero` fallback in `hero-shrink.js` in the next release.
+5. Remove the old class names kept in `home.css` (`nav-wrapper`, `hs_*`, `.hero`) and the `.hero` fallback in `hero-shrink.js` in the next release.
 4. Decide what `u-text-style-small` should be (see section 3).
