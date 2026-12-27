@@ -65,7 +65,7 @@ const slug = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 const ICON_GRID = '<span class="pf_list_icon is-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>';
 const ICON_LIST = '<span class="pf_list_icon is-list" aria-hidden="true"><span></span><span></span><span></span></span>';
 
-function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
+function initOne(root, { order = VERTICAL_ORDER, listParts, onView }) {
   if (root.dataset.ffgReady) return;
   const bar = root.querySelector('[data-anm-ffg-bar]');
   const list = root.querySelector('[data-anm-ffg-list]');
@@ -202,34 +202,53 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
     return out;
   }
 
-  // The "fade" option: rows fade out, the filter or view changes, rows fade in. Nothing moves, because a transform
-  // on a row would drag along anything position: fixed inside it (the Stories page's image window).
+  // The "listParts" option (the Stories page). A transform on a list row would drag along the position: fixed image
+  // inside it, so rows only fade and just their parts (the text) move. Grid cards move whole, as on the Portfolio.
+  // View changes are the Portfolio's: out one after another, swap, in one by one. Filters only fade.
   // It always applies the latest filter and view, so a click halfway through can't leave them out of step.
-  function fadeSwap() {
+  function swapWithParts(isView) {
     if (viewTl) viewTl.kill();
     const els = data.map((d) => d.item);
-    gsap.killTweensOf(els);
+    const parts = els.flatMap(listParts);
+    gsap.killTweensOf([...els, ...parts]);
     const onScreen = () => els.filter((el) => {
       const r = el.getBoundingClientRect();
       return r.height && r.bottom > 0 && r.top < window.innerHeight;
     });
-    const tl = gsap.timeline();
+    const movers = (el) => (root.classList.contains(GRID) ? el : listParts(el));
+    // These rows and cards are big, so few are on screen: spread them wider, or they would seem to move as one.
+    const each = (n, base, spread) => Math.max(base, Math.min(spread / n, base * 3));
+
+    const tl = gsap.timeline({ onComplete: () => { viewTl = null; } });
     viewTl = tl;
     const leaving = onScreen();
-    if (leaving.length) tl.to(leaving, { opacity: 0, duration: FADE, ease: 'power2.in' });
+    const outEach = each(leaving.length || 1, VIEW_OUT_STAGGER, 0.25);
+    leaving.forEach((el, i) => {
+      if (!isView) { tl.to(el, { opacity: 0, duration: FADE, ease: 'power2.in' }, 0); return; }
+      tl.to(el, { opacity: 0, duration: VIEW_OUT, ease: 'power2.in' }, i * outEach);
+      tl.to(movers(el), { y: -VIEW_SHIFT, duration: VIEW_OUT, ease: 'power2.in' }, i * outEach);
+    });
     tl.add(() => {
       data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, activeFilter)));
       const grid = viewMode === 'grid';
       const viewChanged = root.classList.contains(GRID) !== grid;
       root.classList.toggle(GRID, grid);
       if (viewChanged) onView?.(viewMode);
-      gsap.set(els, { clearProps: 'opacity' });
+      gsap.set([...els, ...parts], { clearProps: 'opacity,transform' });
       const entering = onScreen();
-      if (entering.length) {
-        gsap.fromTo(entering, { opacity: 0 }, {
-          opacity: 1, duration: VIEW_OUT, ease: 'power2.out', stagger: VIEW_OUT_STAGGER, clearProps: 'opacity',
-        });
-      }
+      const inEach = each(entering.length || 1, VIEW_IN_STAGGER, 0.6);
+      const tin = gsap.timeline();
+      entering.forEach((el, i) => {
+        if (!isView) {
+          tin.fromTo(el, { opacity: 0 }, {
+            opacity: 1, duration: VIEW_OUT, ease: 'power2.out', clearProps: 'opacity',
+          }, i * VIEW_OUT_STAGGER);
+          return;
+        }
+        tin.fromTo(el, { opacity: 0 }, { opacity: 1, duration: VIEW_IN, ease: 'power3.out', clearProps: 'opacity' }, i * inEach);
+        tin.fromTo(movers(el), { y: VIEW_SHIFT }, { y: 0, duration: VIEW_IN, ease: 'power3.out', clearProps: 'transform' }, i * inEach);
+      });
+      tl.add(tin);
     });
   }
 
@@ -244,7 +263,7 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
       data.forEach((d) => d.item.classList.toggle(HIDDEN, !matches(d, key)));
       return;
     }
-    if (fade) { fadeSwap(); return; }
+    if (listParts) { swapWithParts(false); return; }
 
     const was = new Map(data.map((d) => [d.item, visible(d)]));
     const oldRects = new Map();
@@ -279,7 +298,7 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
     if (mode === viewMode && !instant) return;
     viewMode = mode;
     markActive(viewBtns, 'view', mode);
-    if (fade && !instant) { fadeSwap(); return; }
+    if (listParts && !instant) { swapWithParts(true); return; }
 
     if (viewTl) { viewTl.kill(); viewTl = null; }
     const els = data.map((d) => d.item);
@@ -342,6 +361,10 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
       data.forEach((d) => {
         gsap.killTweensOf(d.item);
         gsap.set(d.item, { clearProps: 'transform,opacity,position,top,left,width,height' });
+        if (listParts) {
+          gsap.killTweensOf(listParts(d.item));
+          gsap.set(listParts(d.item), { clearProps: 'transform' });
+        }
       });
     }, 150);
   });
@@ -353,7 +376,7 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
 
 // Options, all optional (Portfolio and Team pass none):
 //   order      tab order, as slugs; other values come after, alphabetically
-//   fade       true: filter and view changes only fade, nothing moves
+//   listParts  (item) => elements: in the list, move only these and never the row itself (see swapWithParts)
 //   onView     called with 'list' or 'grid' once the layout has changed, and at the start
 export function initPortfolioLists(options = {}) {
   if (!gsap) return;

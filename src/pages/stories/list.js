@@ -93,7 +93,7 @@ export function initStoriesList() {
 
   initPortfolioLists({
     order: ORDER,
-    fade: true,
+    listParts: (el) => $$('.sl_title, .sl_meta, .sl_arrow', el),
     onView(mode) {
       grid = mode === 'grid';
       rows.forEach((row) => { if (row.near || row.blur) setBlur(row); });
