@@ -26,14 +26,13 @@ const common = {
   legalComments: 'none',
 };
 
-// Global + page bundles: ES modules, shared code (gsap, helpers) split into chunks/.
+// Global + page bundles: one self-contained script each. Not ES modules, because the page transition runs them
+// again in the same window (src/global/page-swap.js) and a browser runs a module only once.
 const modules = {
   ...common,
   entryPoints,
   outdir: OUT,
-  format: 'esm',
-  splitting: true,
-  chunkNames: 'chunks/[name]-[hash]',
+  format: 'iife',
   metafile: true,
 };
 

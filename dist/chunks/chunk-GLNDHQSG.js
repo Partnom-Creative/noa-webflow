@@ -1,1 +1,0 @@
-function r(e){document.readyState==="loading"?document.addEventListener("DOMContentLoaded",e):e()}function n(e,t=document){return t.querySelector(e)}function o(e,t=document){return Array.from(t.querySelectorAll(e))}export{r as a,n as b,o as c};

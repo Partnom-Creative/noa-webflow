@@ -134,6 +134,7 @@ function initRow(root) {
   function open(item, e) {
     var href = item.getAttribute('data-tm-href');
     if (e && (e.metaKey || e.ctrlKey)) window.open(href, '_blank', 'noopener');
+    else if (window.noaTransition) window.noaTransition.go(href);
     else window.location.href = href;
   }
   items.forEach(function (item) {

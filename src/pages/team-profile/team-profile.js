@@ -11,6 +11,7 @@
 //                                   shown in the home page's Stories slider (lib/stories-slider.js)
 //   The press section is taken out when no stories are picked.
 import { $ } from '../../lib/dom.js';
+import { cameFromSite } from '../../lib/came-from-site.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
 
 const isEmpty = (el) => !el || el.classList.contains('w-dyn-bind-empty') || !el.textContent.trim();
@@ -20,9 +21,7 @@ export function initTeamProfile() {
   const back = $('[data-tp-back]');
   if (back) {
     back.addEventListener('click', (e) => {
-      let sameSite = false;
-      try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
-      if (sameSite && history.length > 1) { e.preventDefault(); history.back(); }
+      if (cameFromSite()) { e.preventDefault(); history.back(); }
     });
   }
 

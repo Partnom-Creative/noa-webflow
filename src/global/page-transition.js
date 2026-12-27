@@ -1,13 +1,13 @@
 // Page transition, on every link to another page of the site.
 //   1. A soft green hill rises from the bottom of the screen and swells until its dark core fills it.
-//   2. The noa logo sweeps in on the dark core while the hill is still rising, then the browser goes to the next page.
-//   3. The next page opens already covered (src/loader.js paints that before anything else). The logo fades,
+//   2. The noa logo sweeps in on the dark core while the hill is still rising, then the next page takes this one's place.
+//   3. The next page opens already covered. The logo fades,
 //      and the hill shrinks away through the top, uncovering the page from the bottom up.
 // The hill is Annnimate's Gradient Reveal (https://annnimate.com/animations/gradient-reveal), played on a timer
 // instead of by scrolling, starting and ending off screen, with see-through outer bands so it blends into any page.
-// The browser's back and forward buttons play step 3 only: the browser swaps the page at once and lets no site
-// delay it, so there is no time for the hill to rise first. A swipe back plays nothing, as the browser has
-// already slid the page into view (see swiped() below).
+// The browser's back and forward buttons play all of it too. That works because the browser never really leaves:
+// page-swap.js writes the next page into this one. Two cases play step 3 only, as the old page is already gone:
+// swiping back where the browser slides the page in itself, and coming back from another site.
 //
 // Load animations wait for step 3 through onPageEnter(), hero titles until the hill has cleared them through
 // onUncovered() (both in src/lib/page-enter.js).
@@ -15,6 +15,7 @@
 // reduced motion, and any link (or parent of one) with the attribute  data-no-transition .
 // For tuning, in the console:  noaTransition.scrub(0 to 2)  (1 = covered),  noaTransition.clear()
 import { createMarkWipe } from '../lib/mark-wipe.js';
+import { addEntry, addressPath, fetchPage, readEntry, restoreScroll, saveScroll, shownPath, swapPage } from './page-swap.js';
 import { COVER_COLOR, FLAG, SWIPE_FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIPE_MS } from '../lib/transition-cover.js';
 
 // --- Timing (ms) ---
@@ -184,27 +185,46 @@ function clear() {
   leaving = false;
 }
 
-// --- Old page: cover it, then go ---
-async function leave(href) {
-  leaving = true;
-  const hint = document.createElement('link'); // fetch the next page while the hill rises
-  hint.rel = 'prefetch';
-  hint.href = href;
-  document.head.appendChild(hint);
+// --- Old page: cover it, then put the next one in its place ---
+// Where to go: { href, back, page }. back = the browser already changed the address (back or forward button).
+// Pressing back or forward again while the hill rises only changes this, the hill carries on.
+let next = null;
 
+async function leave(href, { back = false, covered = false } = {}) {
+  next = { href, back, page: fetchPage(href) };
+  if (leaving) return;
+  leaving = true;
+
+  covered = covered || root.hasAttribute('data-page-entering'); // the last hill still covers the screen
   if (cover) cover.remove();
   const mine = cover = createCover();
-  mine.logoOpacity(0);
-  const logoStart = RISE * LOGO_AT;
-  const full = Math.max(RISE, logoStart + LOGO_IN); // covered, and the logo complete
-  await animate(full, (t) => {
-    const ms = t * full;
-    mine.draw(ms < RISE ? EDGE * (ms / RISE) : 1, false); // the swell speeds up by itself
-    if (ms >= logoStart) mine.logoIn(sineInOut(Math.min(1, (ms - logoStart) / LOGO_IN)));
-  });
-  if (cover !== mine) return;
+  if (covered) {
+    root.removeAttribute('data-page-cover');
+    mine.draw(1, false);
+    mine.logoIn(1);
+  } else {
+    mine.logoOpacity(0);
+    const logoStart = RISE * LOGO_AT;
+    const full = Math.max(RISE, logoStart + LOGO_IN); // covered, and the logo complete
+    await animate(full, (t) => {
+      const ms = t * full;
+      mine.draw(ms < RISE ? EDGE * (ms / RISE) : 1, false); // the swell speeds up by itself
+      if (ms >= logoStart) mine.logoIn(sineInOut(Math.min(1, (ms - logoStart) / LOGO_IN)));
+    });
+  }
+
+  let to, page;
+  do { to = next; page = await to.page; } while (to !== next);
+  if (page) {
+    if (!to.back) addEntry(page.url);
+    swapPage(page.html); // if back is pressed during this, initPageTransition() of the next page notices
+    return;
+  }
+  // The normal way: the browser loads the page, and src/loader.js opens it covered.
+  saveScroll();
   try { sessionStorage.setItem(FLAG, String(Date.now())); } catch (e) { /* the next page just opens uncovered */ }
-  location.href = href;
+  if (to.back) location.reload();
+  else location.href = to.href;
   setTimeout(() => { if (cover === mine) clear(); }, 12000); // the browser never left (e.g. it was a download)
 }
 
@@ -230,8 +250,12 @@ async function enter() {
     wait(LOGO_HOLD),
     Promise.race([Promise.all([window.noaPageReady, document.fonts && document.fonts.ready]), wait(MAX_WAIT)]),
   ]);
+  if (cover !== mine) return; // on the way to another page already
+  restoreScroll();
   await animate(LOGO_OUT, (t) => mine.logoOpacity(1 - t));
+  if (cover !== mine) return;
   await animate(LEAVE, (t) => {
+    if (cover !== mine) return;
     mine.draw(EDGE * (1 - t), true);
     if (t >= ENTER_AT) pageEntered();
     document.dispatchEvent(new CustomEvent('noa:page-uncover', { detail: { edge: t < 1 ? mine.edge : () => -Infinity } }));
@@ -265,6 +289,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 // Browsers often keep the old page and show it again as it was, without loading it. So it is put away covered,
 // and uncovered when it comes back. Pages that do load again are covered by src/loader.js.
 function onPageHide(e) {
+  saveScroll();
   if (!e.persisted) return;
   if (reducedMotion()) clear();
   else showCovered();
@@ -282,6 +307,16 @@ function onPageShow(e) {
   if (reducedMotion() || Date.now() - swipe < SWIPE_MS) { clear(); pageEntered(); } else enter();
 }
 
+// Back or forward between pages of the site: the address has changed, the old page is still on screen.
+function onPopState(e) {
+  if (addressPath() === shownPath() && !leaving) { readEntry(); return; } // an #anchor on this page
+  if (!leaving) saveScroll();
+  if (reducedMotion()) { location.reload(); return; }
+  // True when the browser has slid the page into view itself. Older browsers don't say, so go by the touch.
+  const slid = 'hasUAVisualTransition' in e ? e.hasUAVisualTransition : Date.now() - swipedAt < SWIPE_MS;
+  leave(location.href, { back: true, covered: slid });
+}
+
 function nextPage(e) {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
   const a = e.target.closest && e.target.closest('a[href]');
@@ -294,7 +329,12 @@ function nextPage(e) {
 }
 
 export function initPageTransition() {
-  if (root.hasAttribute('data-page-cover')) enter();
+  const missed = shownPath() !== addressPath(); // back was pressed while this page was being put in place
+  readEntry();
+  if (missed) leave(location.href, { back: true, covered: true });
+  else if (root.hasAttribute('data-page-cover')) enter();
+  else if (document.readyState !== 'complete') window.addEventListener('load', restoreScroll, { once: true }); // a reload
+  else restoreScroll();
 
   // On window, so a page's own click handlers go first and can cancel the click.
   window.addEventListener('click', (e) => {
@@ -307,10 +347,17 @@ export function initPageTransition() {
   });
 
   watchSwipes();
+  window.addEventListener('popstate', onPopState);
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
 
   window.noaTransition = {
+    // For code that opens a page of the site without a link.
+    go(href) {
+      const url = new URL(href, location.href);
+      if (reducedMotion() || url.origin !== location.origin) location.href = url.href;
+      else if (!leaving) leave(url.href);
+    },
     scrub(v) {
       cover = cover || createCover();
       cover.logoOpacity(v === 1 ? 1 : 0);

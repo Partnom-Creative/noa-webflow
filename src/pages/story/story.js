@@ -9,6 +9,7 @@
 //   [data-sy-body]     Body rich text; taken out when empty. Its headings become the section links (story-toc.js)
 //   [data-sy-ext]      "Read the article" link to External Link, new tab; taken out when there is none
 import { $, $$ } from '../../lib/dom.js';
+import { cameFromSite } from '../../lib/came-from-site.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
 import { initLinkPreviews } from '../../lib/link-previews.js';
 import { initStoryToc, sectionHeadings } from './story-toc.js';
@@ -34,9 +35,7 @@ function tidy(body) {
 export function initStory() {
   const back = $('[data-sy-back]');
   back?.addEventListener('click', (e) => {
-    let sameSite = false;
-    try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
-    if (sameSite && history.length > 1) { e.preventDefault(); history.back(); }
+    if (cameFromSite()) { e.preventDefault(); history.back(); }
   });
 
   $$('[data-sy-meta]').filter(isEmpty).forEach(drop);

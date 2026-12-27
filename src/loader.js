@@ -8,7 +8,7 @@
 // The page then loads code from `npm run dev` on your machine instead of GitHub.
 // Turn it off with: delete localStorage.noaDev
 import routes from './routes.js';
-import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIPE_FLAG, SWIPE_MS } from './lib/transition-cover.js';
+import { coverStyle, FLAG, SWIPE_FLAG, SWIPE_MS } from './lib/transition-cover.js';
 
 (function () {
   var me = document.currentScript;
@@ -33,8 +33,16 @@ import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIP
       document.head.appendChild(l);
     }
   }
+  // Plain scripts, not modules: the page transition writes the next page into this same window
+  // (src/global/page-swap.js), and a module would only ever run once in it.
   function run(src) {
-    return import(src).catch(function (err) { console.error('[noa] failed to load ' + src, err); });
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { console.error('[noa] failed to load ' + src); resolve(); };
+      document.head.appendChild(s);
+    });
   }
   function routeFor(path) {
     path = path.replace(/\/+$/, '') || '/';
@@ -63,16 +71,18 @@ import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIP
   function coverPage() {
     var at = 0;
     try { at = Number(sessionStorage.getItem(FLAG)); sessionStorage.removeItem(FLAG); } catch (e) {}
-    var back = cameBack();
-    if (!back && (!at || Date.now() - at > 15000)) return;
     var html = document.documentElement;
-    var logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + LOGO_VIEWBOX + '"><path fill="' + LOGO_COLOR + '" d="' + LOGO_PATH + '"/></svg>';
-    var style = document.createElement('style');
-    style.textContent = 'html[data-page-cover]::before{content:"";position:fixed;inset:0;z-index:2147483000;background:' + COVER_COLOR +
-      ' url("data:image/svg+xml,' + encodeURIComponent(logo) + '") center/' + LOGO_SIZE + ' auto no-repeat}';
-    document.head.appendChild(style);
-    html.setAttribute('data-page-cover', '');
-    html.setAttribute('data-page-entering', '');
+    var swapped = window.noaSwap && window.noaSwap.fresh; // written by page-swap.js: it opens covered already
+    if (swapped) window.noaSwap.fresh = false;
+    else {
+      var back = cameBack();
+      if (!back && (!at || Date.now() - at > 15000)) return;
+      var style = document.createElement('style');
+      style.textContent = coverStyle();
+      document.head.appendChild(style);
+      html.setAttribute('data-page-cover', '');
+      html.setAttribute('data-page-entering', '');
+    }
     setTimeout(function () {
       if (!html.hasAttribute('data-page-cover')) return;
       html.removeAttribute('data-page-cover');

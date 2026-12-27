@@ -6,10 +6,9 @@
 //   wipe.set(0..1)   how far across it is      wipe.off()   back to the SVG's own fill
 var NS = 'http://www.w3.org/2000/svg';
 var STOPS = [[0, 'to', 1], [0.45, 'from', 1], [0.6, 'from', 0.85], [0.75, 'from', 0.5], [0.9, 'from', 0.15], [1, 'from', 0]];
-var uid = 0;
 
 export function createMarkWipe(svg, shapes) {
-  var id = 'mark-wipe-' + (++uid);
+  var id = 'mark-wipe-' + (window.noaMarks = (window.noaMarks || 0) + 1);
   var defs = document.createElementNS(NS, 'defs');
   var grad = document.createElementNS(NS, 'linearGradient');
   grad.id = id;
