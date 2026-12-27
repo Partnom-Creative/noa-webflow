@@ -100,10 +100,9 @@
   position: relative;
   width: 12em;
   height: 1.35em;
-  overflow: hidden;
 }
 .ab_name_text { position: absolute; top: 0; left: 0; white-space: nowrap; }
-.ab_wrap[data-anm-about-hero] .ab_figure { display: flex; line-height: 1; font-variant-numeric: tabular-nums; }
+.ab_wrap[data-anm-about-hero] .ab_figure { display: flex; padding-block: 0.15em; margin-block: -0.15em; /* room for the $ inside the wipe's mask */ line-height: 1; font-variant-numeric: tabular-nums; }
 .ab_digit { position: relative; height: 1em; overflow-x: visible; overflow-y: clip; }
 .ab_reel { position: absolute; top: 0; left: 0; right: 0; }
 .ab_face { display: block; height: 1em; text-align: center; }

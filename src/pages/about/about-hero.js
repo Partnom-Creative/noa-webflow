@@ -2,9 +2,10 @@
 //   1. The orb sits between the two halves of the heading, which wipe in one after the other on load (lib/hero-wipe.js).
 //   2. Scroll: the heading and the story travel up past the orb, and every line parts around it.
 //      (Phones and tablets: the orb moves to the left edge and the story curves round its side.)
-//   3. The orb moves into the sector ring, and the page rests there.
+//   3. The orb moves into the sector ring, and the page rests there. All its text comes in with the gradient wipe
+//      (lib/wipe.js), and sweeps back out on the way up.
 // Scrolling only gets the orb to the ring. The ring itself turns on click: the chosen sector goes to the top, the
-// orb rolls to new colours and the name and figure bottom left change (roll and line swap from Annnimate's Arc Carousel).
+// orb rolls to new colours, its name wipes in bottom left and the figure's digits roll (from Annnimate's Arc Carousel).
 //
 // Everything you see is a Webflow layer (page About), and all words and figures are edited there:
 //   section .ab_wrap [data-anm-about-hero] > .ab_stage
@@ -18,6 +19,8 @@
 // The tab fires  noa:about-tab  ({ detail: { index, orb } }) on the section. What each tab does to the orb is still to come.
 import { gsap, ScrollTrigger, CustomEase } from '../../lib/gsap-global.js';
 import { heroWipe } from '../../lib/hero-wipe.js';
+import { DEFAULTS as REVEAL } from '../../lib/gradient-reveal.js';
+import { createWipe } from '../../lib/wipe.js';
 import { createOrb } from './orb.js';
 
 // --- Settings (vw / vh = share of the stage) ---
@@ -32,6 +35,10 @@ const CHURN_SPEED = 1.2;     // screens scrolled per second at which the orb is 
 const LABEL_GAP = 26;        // px from the ring to a label
 const DIM = 0.45;            // labels that are not chosen
 const TURN = 0.9;            // seconds for a click
+const TEXT_AT = 0.5;         // share of the orb's move after which the title, tab, name and figure wipe in
+const LABELS_AT = 0.7;       // the same for the sector labels
+const SMALL_WIPE = 1;        // seconds for the shorter texts; the title takes the site's standard time
+const NAME_IN = 0.2;         // seconds a new name waits for the old one to sweep out
 const EASE = 'noaAboutInOut';
 const TEXT_EASE = 'noaAboutOut';
 const FACES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'X', ''];
@@ -112,7 +119,12 @@ export function initAboutHero(root) {
     const s = sectors[i];
     el.setAttribute('aria-label', `${s.name}, ${s.text.includes('X') ? 'figure to come' : s.text}`);
     press(el, () => choose(i));
-    return { el, label: el.querySelector('.ab_step_label') };
+    return {
+      el,
+      label: el.querySelector('.ab_step_label'),
+      dot: el.querySelector('.ab_step_dot'),
+      wipes: ['.ab_step_num', '.ab_step_name'].map((q) => el.querySelector(q)).filter(Boolean).map((t) => createWipe(t, { duration: SMALL_WIPE })),
+    };
   });
 
   // --- The figure: one reel per digit, "$" [digits] "." [digit] "tn" ---
@@ -130,6 +142,38 @@ export function initAboutHero(root) {
   figure.appendChild(h('span', '', sectors[0].figure.after));
   const facesOf = ({ figure: f }) => (f.whole.padStart(whole, ' ') + f.tenth).split('')
     .map((c) => (c === ' ' ? BLANK : FACES.indexOf(c)));
+
+  // --- Wipes ---
+  const titleWipe = createWipe(title);
+  const tabsWipe = createWipe($('.ab_tabs'), { mask: true, duration: SMALL_WIPE });
+  const nameWipes = nameEls.map((el) => createWipe(el, { duration: SMALL_WIPE }));
+  const figureWipe = createWipe(figure, { mask: true, duration: SMALL_WIPE });
+  const figureColor = getComputedStyle(figure).color;
+  let textIn = false;
+  let labelsIn = false;
+  $('.ab_tabs').style.pointerEvents = 'none';
+  function showText(on) {
+    if (on === textIn) return;
+    textIn = on;
+    $('.ab_tabs').style.pointerEvents = on ? '' : 'none';
+    if (!on) { [titleWipe, tabsWipe, nameWipes[active], figureWipe].forEach((w) => w.hide()); return; }
+    titleWipe.show();
+    tabsWipe.show(0.3);
+    nameWipes[active].show(0.3);
+    figureWipe.show(0.5);
+    // the digits move, so they can't carry the green edge as a gradient: each one turns from green as the sweep gets to it
+    if (!reduced) {
+      gsap.fromTo(figure.children, { color: REVEAL.color }, {
+        color: figureColor, duration: SMALL_WIPE * 0.7, delay: 0.5 + SMALL_WIPE * 0.25, ease: 'sine.inOut',
+        stagger: (SMALL_WIPE * 0.4) / figure.children.length, overwrite: 'auto', clearProps: 'color',
+      });
+    }
+  }
+  function showLabels(on) {
+    if (on === labelsIn) return;
+    labelsIn = on;
+    stepEls.forEach((st, i) => st.wipes.forEach((w) => (on ? w.show(i * 0.05) : w.hide())));
+  }
 
   const orb = createOrb(orbEl, { steps: ROLL_BEFORE + n, reduced });
 
@@ -291,13 +335,14 @@ export function initAboutHero(root) {
     // the ring and its text
     circle.style.opacity = smooth(0.45, 0.8, m);
     circle.style.transform = `translate(-50%, -50%) scale(${lerp(0.8, 1, smooth(0.45, 0.9, m))})`;
-    stepEls.forEach((st, i) => { st.el.style.opacity = smooth(0.6 + i * 0.025, 0.78 + i * 0.025, m); });
-    const text = smooth(0.6, 0.9, m);
-    [top, detail].forEach((el) => {
-      el.style.opacity = text;
-      el.style.transform = `translateY(${(1 - text) * 24}px)`;
+    stepEls.forEach((st, i) => {
+      const seen = smooth(0.6 + i * 0.025, 0.78 + i * 0.025, m);
+      st.dot.style.opacity = seen;
+      st.el.style.pointerEvents = seen ? '' : 'none';
     });
-    panel.style.visibility = m > 0.45 ? 'visible' : 'hidden';
+    showText(m >= TEXT_AT);
+    showLabels(m >= LABELS_AT);
+    panel.style.visibility = m > 0.1 ? 'visible' : 'hidden'; // low, so a quick scroll up still shows the text sweep out
 
     orb.roll(smooth(0, 1, s / (g.moveAt + g.H * MOVE)) * ROLL_BEFORE + active);
     placeSteps();
@@ -332,18 +377,16 @@ export function initAboutHero(root) {
     if (d > n / 2) d -= n;
     target += d;
     active = i;
-    const dir = d < 0 ? -1 : 1;
     gsap.to(turn, { pos: target, duration: now ? 0 : dur(TURN), ease: EASE, overwrite: true, onUpdate: placeSteps });
     stepEls.forEach((st, k) => {
       st.el.classList.toggle('is-active', k === i);
       st.el.setAttribute('aria-pressed', String(k === i));
       gsap.to(st.label, { opacity: k === i ? 1 : DIM, duration: now ? 0 : dur(0.5), ease: TEXT_EASE, overwrite: true });
     });
-    nameEls.forEach((el, k) => {
-      if (k === i) gsap.fromTo(el, { yPercent: 110 * dir }, { yPercent: 0, duration: now ? 0 : dur(TURN * 0.85), delay: now ? 0 : dur(TURN * 0.2), ease: TEXT_EASE, overwrite: true });
-      else if (k === prev && !now) gsap.to(el, { yPercent: -110 * dir, duration: dur(TURN * 0.4), ease: TEXT_EASE, overwrite: true });
-      else gsap.set(el, { yPercent: 110, overwrite: true });
-    });
+    if (textIn && prev !== i) {
+      nameWipes[prev].hide();
+      nameWipes[i].show(NAME_IN);
+    }
     setFigure(i, now);
     if (g) render();
   }
