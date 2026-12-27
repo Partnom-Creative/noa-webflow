@@ -102,6 +102,8 @@
   height: 1.35em;
 }
 .ab_name_text { position: absolute; top: 0; left: 0; white-space: nowrap; }
+/* no figure to sit above: the name drops to the bottom of the figure's place */
+.ab_name_text.is-alone { top: calc(100% + var(--ab-figure-h, 0px)); transform: translateY(-100%); }
 .ab_wrap[data-anm-about-hero] .ab_figure { display: flex; padding-block: 0.15em; margin-block: -0.15em; /* room for the $ inside the wipe's mask */ line-height: 1; font-variant-numeric: tabular-nums; }
 .ab_digit { position: relative; height: 1em; overflow-x: visible; overflow-y: clip; }
 .ab_reel { position: absolute; top: 0; left: 0; right: 0; }
@@ -120,6 +122,13 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* Verticals: names on two lines as in the Figma, so they are as tall as a sector's number and name */
+.ab_wrap[data-anm-about-hero] .ab_step.is-vertical { position: absolute; margin: 0; }
+.is-vertical .ab_step_name { width: min-content; margin-inline: auto; white-space: normal; text-align: center; }
+.ab_wrap:not(.is-small) .is-vertical .ab_step_num { display: none; }
+.ab_wrap[data-anm-about-hero] .ab_verticals { display: none; }
+.ab_wrap[data-anm-about-hero] .ab_goo { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.ab_goo path { fill: var(--_colour---surface--brand, #33452d); }
 /* a finger-sized target around each dot */
 .ab_step::before {
   content: "";

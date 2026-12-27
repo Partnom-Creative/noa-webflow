@@ -16,12 +16,16 @@
 //   A sector's figure is its .ab_step_figure text ("$6.3tn"; "$X.Xtn" while it is unknown). It shows bottom left when chosen.
 //   In the Designer the three scenes sit under each other; about.css stacks them into one pinned stage on the site.
 //   .ab_orb.is-marker only shows in the Designer, where the orb passes.
-// The tab fires  noa:about-tab  ({ detail: { index, orb } }) on the section. What each tab does to the orb is still to come.
+//     .ab_verticals > one .ab_step.is-vertical per vertical, in the order of SHAPES in goo.js. A list in the Designer;
+//                 on the site they stand on the ring. An .ab_step_figure in one shows bottom left, as with the sectors.
+// The tab swaps what the ring holds. Sub-verticals: the sectors and the orb. Verticals: the orb fades out, the seven
+// dots of goo.js come up in its place, and choosing a vertical rearranges them. It also fires  noa:about-tab.
 import { gsap, ScrollTrigger, CustomEase } from '../../lib/gsap-global.js';
 import { heroWipe } from '../../lib/hero-wipe.js';
 import { DEFAULTS as REVEAL } from '../../lib/gradient-reveal.js';
 import { createWipe } from '../../lib/wipe.js';
 import { createOrb } from './orb.js';
+import { createGoo } from './goo.js';
 
 // --- Settings (vw / vh = share of the stage) ---
 const SMALL = 992;           // below this: the stacked layout
@@ -38,7 +42,11 @@ const TURN = 0.9;            // seconds for a click
 const TEXT_AT = 0.5;         // share of the orb's move after which the title, tab, name and figure wipe in
 const LABELS_AT = 0.7;       // the same for the sector labels
 const SMALL_WIPE = 1;        // seconds for the shorter texts; the title takes the site's standard time
+const SWAP = 0.3;            // seconds the new ring waits for the old one to go when the tab changes
 const NAME_IN = 0.2;         // seconds a new name waits for the old one to sweep out
+const GOO_AT = 0.8;          // share of the orb's move after which the verticals' dots may replace the orb
+const GOO_SIZE = 1.1;        // width of the dots' shape, in orbs
+const ORB_FADE = 0.5;        // seconds
 const EASE = 'noaAboutInOut';
 const TEXT_EASE = 'noaAboutOut';
 const FACES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'X', ''];
@@ -68,7 +76,8 @@ export function initAboutHero(root) {
   const $ = (q) => root.querySelector(q);
   const $$ = (q) => Array.from(root.querySelectorAll(q));
   const stage = $('.ab_stage');
-  const stepLayers = $$('.ab_step');
+  const stepLayers = $$('.ab_step:not(.is-vertical)');
+  const verticalLayers = $$('.ab_step.is-vertical');
   if (!stage || !stepLayers.length || !$('.ab_orb') || !$('.ab_story')) return null;
   root.dataset.abReady = 'true';
   CustomEase.create(EASE, 'M0,0 C0.7,0 0.16,1 1,1');
@@ -77,11 +86,16 @@ export function initAboutHero(root) {
   const dur = (s) => (reduced ? 0 : s);
 
   // --- Layers ---
-  const sectors = stepLayers.map((el) => {
+  const read = (layers) => layers.map((el) => {
     const text = words(el.querySelector('.ab_step_figure'));
-    return { name: words(el.querySelector('.ab_step_name')), text, figure: readFigure(text) };
+    return { name: words(el.querySelector('.ab_step_name')), text, figure: text ? readFigure(text) : null };
   });
-  const n = sectors.length;
+  // What the ring can hold. pos: how far it is turned, in steps, unbounded so it always takes the short way round.
+  const makeSet = (layers) => ({ layers, items: read(layers), n: layers.length, pos: 0, target: 0, active: 0, dots: 0, labelsIn: false });
+  const sectorSet = makeSet(stepLayers);
+  const verticalSet = verticalLayers.length ? makeSet(verticalLayers) : null;
+  const sets = [sectorSet, verticalSet].filter(Boolean);
+  let shown = sectorSet;
   const headParts = $$('.ab_heading .ab_line_part');
   const story = $('.ab_story');
   const storyText = $$('.ab_line').map((l) => Array.from(l.querySelectorAll('.ab_line_part')).map(words));
@@ -103,7 +117,12 @@ export function initAboutHero(root) {
   detail.setAttribute('aria-hidden', 'true');
   const nameMask = $('.ab_name');
   nameMask.textContent = '';
-  const nameEls = sectors.map((s) => nameMask.appendChild(h('span', 'ab_name_text', s.name)));
+  sets.forEach((set) => {
+    set.nameWipes = set.items.map((s) => {
+      const el = nameMask.appendChild(h('span', `ab_name_text${s.figure ? '' : ' is-alone'}`, s.name));
+      return createWipe(el, { duration: SMALL_WIPE });
+    });
+  });
   const figure = $('.ab_figure');
   figure.textContent = '';
 
@@ -115,73 +134,89 @@ export function initAboutHero(root) {
     el.addEventListener('click', (e) => { e.preventDefault(); fn(); });
     el.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); fn(); } });
   };
-  const stepEls = stepLayers.map((el, i) => {
-    const s = sectors[i];
-    el.setAttribute('aria-label', `${s.name}, ${s.text.includes('X') ? 'figure to come' : s.text}`);
-    press(el, () => choose(i));
-    return {
-      el,
-      label: el.querySelector('.ab_step_label'),
-      dot: el.querySelector('.ab_step_dot'),
-      wipes: ['.ab_step_num', '.ab_step_name'].map((q) => el.querySelector(q)).filter(Boolean).map((t) => createWipe(t, { duration: SMALL_WIPE })),
-    };
+  if (verticalSet) ring.append(...verticalLayers);
+  sets.forEach((set) => {
+    set.steps = set.layers.map((el, i) => {
+      const s = set.items[i];
+      el.setAttribute('aria-label', !s.figure ? s.name : `${s.name}, ${s.text.includes('X') ? 'figure to come' : s.text}`);
+      press(el, () => choose(set, i));
+      return {
+        el,
+        label: el.querySelector('.ab_step_label'),
+        dot: el.querySelector('.ab_step_dot'),
+        wipes: ['.ab_step_num', '.ab_step_name'].map((q) => el.querySelector(q)).filter(Boolean).map((t) => createWipe(t, { duration: SMALL_WIPE })),
+      };
+    });
   });
 
   // --- The figure: one reel per digit, "$" [digits] "." [digit] "tn" ---
-  const whole = Math.max(...sectors.map((s) => s.figure.whole.length));
+  const figures = sets.flatMap((set) => set.items).map((s) => s.figure).filter(Boolean);
+  const whole = Math.max(...figures.map((f) => f.whole.length));
   const makeReel = () => {
     const digit = figure.appendChild(h('span', 'ab_digit'));
     const reel = digit.appendChild(h('span', 'ab_reel'));
     FACES.forEach((f) => reel.appendChild(h('span', 'ab_face', f)));
     return { digit, reel };
   };
-  figure.appendChild(h('span', '', sectors[0].figure.before));
+  figure.appendChild(h('span', '', figures[0].before));
   const reels = Array.from({ length: whole }, makeReel);
   figure.appendChild(h('span', '', '.'));
   reels.push(makeReel());
-  figure.appendChild(h('span', '', sectors[0].figure.after));
+  figure.appendChild(h('span', '', figures[0].after));
   const facesOf = ({ figure: f }) => (f.whole.padStart(whole, ' ') + f.tenth).split('')
     .map((c) => (c === ' ' ? BLANK : FACES.indexOf(c)));
 
   // --- Wipes ---
   const titleWipe = createWipe(title);
   const tabsWipe = createWipe($('.ab_tabs'), { mask: true, duration: SMALL_WIPE });
-  const nameWipes = nameEls.map((el) => createWipe(el, { duration: SMALL_WIPE }));
   const figureWipe = createWipe(figure, { mask: true, duration: SMALL_WIPE });
   const figureColor = getComputedStyle(figure).color;
   let textIn = false;
-  let labelsIn = false;
+  let figureIn = false;
   $('.ab_tabs').style.pointerEvents = 'none';
   function showText(on) {
     if (on === textIn) return;
     textIn = on;
     $('.ab_tabs').style.pointerEvents = on ? '' : 'none';
-    if (!on) { [titleWipe, tabsWipe, nameWipes[active], figureWipe].forEach((w) => w.hide()); return; }
+    if (!on) { [titleWipe, tabsWipe, shown.nameWipes[shown.active]].forEach((w) => w.hide()); showFigure(); return; }
     titleWipe.show();
     tabsWipe.show(0.3);
-    nameWipes[active].show(0.3);
-    figureWipe.show(0.5);
+    shown.nameWipes[shown.active].show(0.3);
+    showFigure(0.5);
+  }
+  function showFigure(delay) {
+    const on = textIn && !!shown.items[shown.active].figure;
+    if (on === figureIn) return;
+    figureIn = on;
+    if (!on) { figureWipe.hide(); return; }
+    figureWipe.show(delay);
     // the digits move, so they can't carry the green edge as a gradient: each one turns from green as the sweep gets to it
     if (!reduced) {
       gsap.fromTo(figure.children, { color: REVEAL.color }, {
-        color: figureColor, duration: SMALL_WIPE * 0.7, delay: 0.5 + SMALL_WIPE * 0.25, ease: 'sine.inOut',
+        color: figureColor, duration: SMALL_WIPE * 0.7, delay: delay + SMALL_WIPE * 0.25, ease: 'sine.inOut',
         stagger: (SMALL_WIPE * 0.4) / figure.children.length, overwrite: 'auto', clearProps: 'color',
       });
     }
   }
-  function showLabels(on) {
-    if (on === labelsIn) return;
-    labelsIn = on;
-    stepEls.forEach((st, i) => st.wipes.forEach((w) => (on ? w.show(i * 0.05) : w.hide())));
+  function showLabels(set, on, delay = 0) {
+    if (on === set.labelsIn) return;
+    set.labelsIn = on;
+    set.steps.forEach((st, i) => st.wipes.forEach((w) => (on ? w.show(delay + i * 0.05) : w.hide())));
   }
 
-  const orb = createOrb(orbEl, { steps: ROLL_BEFORE + n, reduced });
+  const orb = createOrb(orbEl, { steps: ROLL_BEFORE + sectorSet.n, reduced });
+  const goo = verticalSet ? createGoo(ring) : null;
+  let gooIn = false;
+  function showGoo(on) {
+    if (on === gooIn) return;
+    gooIn = on;
+    gsap.to(orbEl, { autoAlpha: on ? 0 : 1, duration: dur(ORB_FADE), delay: on ? 0 : dur(0.15), ease: 'sine.inOut', overwrite: 'auto' });
+    if (on) goo.show(verticalSet.active);
+    else goo.hide();
+  }
 
   // --- State ---
   const state = { p: 0 };        // scroll through the whole scene, 0-1
-  const turn = { pos: 0 };       // the ring's position in steps, unbounded so it always takes the short way round
-  let target = 0;
-  let active = 0;
   let g = null;                  // measured layout
   let lastP = 0;
 
@@ -232,6 +267,8 @@ export function initAboutHero(root) {
       : { x: W / 2, y: H * 0.56, d: Math.min(W * 0.177, H * 0.315) };
     const side = small ? { x: W * 0.08, y: H * 0.52, d: Math.min(W * 0.5, H * 0.34) } : hero;
 
+    nameMask.style.setProperty('--ab-figure-h', `${detail.offsetHeight - nameMask.offsetTop - nameMask.offsetHeight}px`);
+
     top.style.top = '';
     const end = {};
     if (small) {
@@ -275,6 +312,7 @@ export function initAboutHero(root) {
     const total = moveAt + H * (MOVE + REST);
     g = { W, H, small, hero, side, end, max, lineH, headW, headH, space, storyStart, moveAt, total, stageTop };
     root.style.height = `${Math.round(total + H)}px`;
+    if (goo) goo.resize(end.d * GOO_SIZE);
     placePill(false);
   }
 
@@ -335,59 +373,88 @@ export function initAboutHero(root) {
     // the ring and its text
     circle.style.opacity = smooth(0.45, 0.8, m);
     circle.style.transform = `translate(-50%, -50%) scale(${lerp(0.8, 1, smooth(0.45, 0.9, m))})`;
-    stepEls.forEach((st, i) => {
-      const seen = smooth(0.6 + i * 0.025, 0.78 + i * 0.025, m);
-      st.dot.style.opacity = seen;
-      st.el.style.pointerEvents = seen ? '' : 'none';
+    sets.forEach((set) => {
+      set.steps.forEach((st, i) => {
+        const seen = smooth(0.6 + i * 0.025, 0.78 + i * 0.025, m) * set.dots;
+        st.dot.style.opacity = seen;
+        st.el.style.visibility = seen ? 'inherit' : 'hidden';
+        st.el.style.pointerEvents = seen && set === shown ? '' : 'none';
+      });
+      showLabels(set, set === shown && m >= LABELS_AT, set === shown && set.dots < 1 ? SWAP : 0);
     });
     showText(m >= TEXT_AT);
-    showLabels(m >= LABELS_AT);
+    if (goo) showGoo(shown === verticalSet && m >= GOO_AT);
     panel.style.visibility = m > 0.1 ? 'visible' : 'hidden'; // low, so a quick scroll up still shows the text sweep out
 
-    orb.roll(smooth(0, 1, s / (g.moveAt + g.H * MOVE)) * ROLL_BEFORE + active);
+    orb.roll(smooth(0, 1, s / (g.moveAt + g.H * MOVE)) * ROLL_BEFORE + sectorSet.active);
     placeSteps();
   }
 
   // Labels stay upright, each anchored on its outer side.
   function placeSteps() {
-    stepEls.forEach((st, i) => {
-      const a = ((i - turn.pos) * 2 * Math.PI) / n - Math.PI / 2;
+    sets.forEach((set) => set.steps.forEach((st, i) => {
+      const a = ((i - set.pos) * 2 * Math.PI) / set.n - Math.PI / 2;
       const c = Math.cos(a), sn = Math.sin(a);
       const gap = g.small ? 12 : LABEL_GAP;
       st.el.style.transform = `translate(${c * g.end.r}px, ${sn * g.end.r}px)`;
       st.label.style.transform = `translate(${c * gap}px, ${sn * gap}px) translate(${-50 + 50 * c}%, ${-50 + 50 * sn}%)`;
-    });
+    }));
   }
 
   // --- Clicks ---
-  function setFigure(i, now) {
-    facesOf(sectors[i]).forEach((face, k) => {
+  function setFigure(item, now) {
+    if (!item.figure) return;
+    facesOf(item).forEach((face, k) => {
       const { reel, digit } = reels[k];
       const vars = { yPercent: (-100 * face) / FACES.length, duration: now ? 0 : dur(TURN), delay: now ? 0 : dur(k * 0.06), ease: EASE, overwrite: true };
       gsap.to(reel, vars);
-      gsap.to(digit, { width: face === BLANK ? 0 : face === 10 ? '0.66em' : '0.56em', duration: vars.duration, ease: EASE, overwrite: true });
+      gsap.to(digit, { width: face === BLANK ? 0 : face === 10 ? '0.66em' : '0.56em', duration: vars.duration, ease: EASE, overwrite: 'auto' }); // auto: leaves the wipe's colour alone
     });
   }
 
-  function choose(i, now) {
-    if (i === active && !now) return;
-    const prev = active;
+  function choose(set, i, now) {
+    if (i === set.active && !now) return;
+    const prev = set.active;
     // the short way round
-    let d = mod(i - target, n);
-    if (d > n / 2) d -= n;
-    target += d;
-    active = i;
-    gsap.to(turn, { pos: target, duration: now ? 0 : dur(TURN), ease: EASE, overwrite: true, onUpdate: placeSteps });
-    stepEls.forEach((st, k) => {
+    let d = mod(i - set.target, set.n);
+    if (d > set.n / 2) d -= set.n;
+    set.target += d;
+    set.active = i;
+    gsap.to(set, { pos: set.target, duration: now ? 0 : dur(TURN), ease: EASE, overwrite: 'auto', onUpdate: placeSteps });
+    set.steps.forEach((st, k) => {
       st.el.classList.toggle('is-active', k === i);
       st.el.setAttribute('aria-pressed', String(k === i));
       gsap.to(st.label, { opacity: k === i ? 1 : DIM, duration: now ? 0 : dur(0.5), ease: TEXT_EASE, overwrite: true });
     });
-    if (textIn && prev !== i) {
-      nameWipes[prev].hide();
-      nameWipes[i].show(NAME_IN);
+    if (set === shown) {
+      if (textIn && prev !== i) {
+        set.nameWipes[prev].hide();
+        set.nameWipes[i].show(NAME_IN);
+        showFigure(NAME_IN);
+      }
+      setFigure(set.items[i], now);
     }
-    setFigure(i, now);
+    if (gooIn && set === verticalSet) goo.show(i);
+    if (g) render();
+  }
+
+  // Puts the sectors or the verticals on the ring.
+  function showSet(set, now) {
+    if (!set || (set === shown && !now)) return;
+    const prev = shown;
+    shown = set;
+    sets.forEach((x) => {
+      gsap.killTweensOf(x, 'dots'); // also one still waiting on its delay, which overwrite: 'auto' would let through
+      gsap.to(x, {
+        dots: x === set ? 1 : 0, duration: now ? 0 : dur(0.4), delay: now || x !== set ? 0 : dur(SWAP), ease: 'sine.inOut', onUpdate: render,
+      });
+    });
+    if (textIn && prev !== set) {
+      prev.nameWipes[prev.active].hide();
+      set.nameWipes[set.active].show(NAME_IN);
+      showFigure(NAME_IN);
+    }
+    setFigure(set.items[set.active], now);
     if (g) render();
   }
 
@@ -404,6 +471,7 @@ export function initAboutHero(root) {
       el.setAttribute('aria-pressed', String(k === i));
     });
     placePill(!silent);
+    showSet(i === 0 && verticalSet ? verticalSet : sectorSet, silent);
     if (!silent) root.dispatchEvent(new CustomEvent('noa:about-tab', { bubbles: true, detail: { index: i, orb } }));
   }
   tabEls.forEach((el, i) => press(el, () => { if (i !== tab) setTab(i); }));
@@ -411,7 +479,7 @@ export function initAboutHero(root) {
   // --- Start ---
   setTab(Math.max(0, tabEls.findIndex((el) => el.classList.contains('is-active'))), true);
   measure();
-  choose(0, true);
+  sets.forEach((set) => choose(set, 0, true));
   orb.resize();
   render();
   heroWipe(headParts);
@@ -449,5 +517,5 @@ export function initAboutHero(root) {
     document.fonts.ready.then(relayout);
     document.fonts.addEventListener('loadingdone', relayout);
   }
-  return { choose, setTab, orb };
+  return { choose: (i) => choose(shown, i), setTab, orb };
 }
