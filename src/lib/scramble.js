@@ -10,10 +10,11 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 const SWAP = 0.04; // new random letters every 40ms
 
 export function scramble(node, text, { duration = 0.5, delay = 0 } = {}) {
-  const start = gsap.ticker.time + delay;
+  let start; // set on the first frame: GSAP's clock stands still while nothing moves, so the time now can be old
   let lastSwap = -1;
   const stop = () => gsap.ticker.remove(tick);
   function tick() {
+    start ??= gsap.ticker.time + delay;
     const t = gsap.ticker.time - start;
     if (t < 0) return;
     if (t >= duration) { node.textContent = text; stop(); return; }

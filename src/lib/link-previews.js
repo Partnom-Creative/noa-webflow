@@ -1,7 +1,7 @@
-// Preview card for outside links: those in a story, and a company's website. Shows on hover, and on keyboard focus.
+// Preview card for the outside links in a story. Shows on hover, and on keyboard focus.
 // The titles, texts and images come from link-previews.json, made by scripts/link-previews.mjs. It is loaded
-// the first time a link is hovered. The card itself, [data-sy-preview], is an element on the Stories and
-// Portfolio templates in Webflow: its whole look is set there, on the shared sy_preview classes. Here it only gets its content, its place and showing/hiding. A link that is not in there gets the site name and address only.
+// the first time a link is hovered. The card itself, [data-sy-preview], is an element on the Stories
+// template in Webflow: its whole look is set there, on the sy_preview classes. Here it only gets its content, its place and showing/hiding. A link that is not in there gets the site name and address only.
 const GAP = 8;
 const EDGE = 16;
 const NAV = 96; // space the fixed nav takes at the top

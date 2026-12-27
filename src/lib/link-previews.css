@@ -1,5 +1,5 @@
 /* ---- Link preview on hover (link-previews.js) ----
-   The look (glass, colours, sizes, text) is set in Webflow, on the sy_preview classes (Stories and Portfolio templates).
+   The look (glass, colours, sizes, text) is set in Webflow, on the sy_preview classes (Stories template).
    Only what Webflow should not show is here: hidden until hover, placed by the script, long texts cut off. */
 .sy_preview {
   position: fixed;

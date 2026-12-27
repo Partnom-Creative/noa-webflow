@@ -1,6 +1,6 @@
 /* Team, Stories and company page hero: hidden until hero-wipe.js takes over, so nothing flashes. If it never does, they show after 4s.
    (About and Portfolio hide theirs in their own CSS.) */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.sp_hero_title, .sp_hero_count, .co_hero_title):not([data-hero-wipe-ready]) { visibility: hidden; animation: hero-wipe-failsafe 0s linear 4s forwards; }
+  :is(.sp_hero_title, .sp_hero_count, .co_hero_title, .co_hero_vertical):not([data-hero-wipe-ready]) { visibility: hidden; animation: hero-wipe-failsafe 0s linear 4s forwards; }
 }
 @keyframes hero-wipe-failsafe { to { visibility: visible; } }
