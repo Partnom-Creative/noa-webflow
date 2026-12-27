@@ -5,14 +5,17 @@
 //      and the hill shrinks away through the top, uncovering the page from the bottom up.
 // The hill is Annnimate's Gradient Reveal (https://annnimate.com/animations/gradient-reveal), played on a timer
 // instead of by scrolling, starting and ending off screen, with see-through outer bands so it blends into any page.
+// The browser's back and forward buttons play step 3 only: the browser swaps the page at once and lets no site
+// delay it, so there is no time for the hill to rise first. A swipe back plays nothing, as the browser has
+// already slid the page into view (see swiped() below).
 //
 // Load animations wait for step 3 through onPageEnter(), hero titles until the hill has cleared them through
 // onUncovered() (both in src/lib/page-enter.js).
-// Left alone: links to other sites, new tabs, files, #anchors, the browser's back and forward, visitors who
-// prefer reduced motion, and any link (or parent of one) with the attribute  data-no-transition .
+// Left alone: links to other sites, new tabs, files, #anchors, visitors who prefer
+// reduced motion, and any link (or parent of one) with the attribute  data-no-transition .
 // For tuning, in the console:  noaTransition.scrub(0 to 2)  (1 = covered),  noaTransition.clear()
 import { createMarkWipe } from '../lib/mark-wipe.js';
-import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } from '../lib/transition-cover.js';
+import { COVER_COLOR, FLAG, SWIPE_FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIPE_MS } from '../lib/transition-cover.js';
 
 // --- Timing (ms) ---
 const RISE = 950;       // hill covers the page
@@ -212,10 +215,16 @@ function pageEntered() {
   document.dispatchEvent(new Event('noa:page-enter'));
 }
 
+function showCovered() {
+  if (cover) cover.remove();
+  cover = createCover();
+  cover.draw(1, true);
+  cover.logoIn(1);
+  return cover;
+}
+
 async function enter() {
-  const mine = cover = createCover();
-  mine.draw(1, true);
-  mine.logoIn(1);
+  const mine = showCovered();
   root.removeAttribute('data-page-cover'); // same picture, now ours to animate
   await Promise.all([
     wait(LOGO_HOLD),
@@ -228,6 +237,49 @@ async function enter() {
     document.dispatchEvent(new CustomEvent('noa:page-uncover', { detail: { edge: t < 1 ? mine.edge : () => -Infinity } }));
   });
   if (cover === mine) clear();
+}
+
+// --- Back and forward ---
+const SWIPE_EDGE = 40; // px from the side of a touch screen where the browser's own swipe starts
+let swipedAt = 0;
+
+// Written down as it happens: a note left while the page goes away can reach the next page too late.
+function swiped() {
+  if (Date.now() - swipedAt < 100) return; // a trackpad swipe is a stream of events
+  swipedAt = Date.now();
+  try { sessionStorage.setItem(SWIPE_FLAG, String(swipedAt)); } catch (e) { /* the swipe just plays the transition */ }
+}
+
+function watchSwipes() {
+  window.addEventListener('touchstart', (e) => {
+    const x = e.touches[0].clientX;
+    if (x < SWIPE_EDGE || x > window.innerWidth - SWIPE_EDGE) swiped();
+  }, { passive: true });
+  window.addEventListener('wheel', (e) => { // two fingers on a trackpad
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) swiped();
+  }, { passive: true });
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Browsers often keep the old page and show it again as it was, without loading it. So it is put away covered,
+// and uncovered when it comes back. Pages that do load again are covered by src/loader.js.
+function onPageHide(e) {
+  if (!e.persisted) return;
+  if (reducedMotion()) clear();
+  else showCovered();
+}
+
+function onPageShow(e) {
+  if (!e.persisted) return;
+  let swipe = 0;
+  try {
+    swipe = Number(sessionStorage.getItem(SWIPE_FLAG));
+    sessionStorage.removeItem(SWIPE_FLAG);
+    sessionStorage.removeItem(FLAG);
+  } catch (err) { /* no swipe known: play it */ }
+  leaving = false;
+  if (reducedMotion() || Date.now() - swipe < SWIPE_MS) { clear(); pageEntered(); } else enter();
 }
 
 function nextPage(e) {
@@ -247,16 +299,16 @@ export function initPageTransition() {
   // On window, so a page's own click handlers go first and can cancel the click.
   window.addEventListener('click', (e) => {
     if (leaving) { if (e.target.closest && e.target.closest('a[href]')) e.preventDefault(); return; }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     const href = nextPage(e);
     if (!href) return;
     e.preventDefault();
     leave(href);
   });
 
-  // Browsers keep the old page for the back button: put it away uncovered.
-  window.addEventListener('pagehide', (e) => { if (e.persisted) clear(); });
-  window.addEventListener('pageshow', (e) => { if (e.persisted) clear(); });
+  watchSwipes();
+  window.addEventListener('pagehide', onPageHide);
+  window.addEventListener('pageshow', onPageShow);
 
   window.noaTransition = {
     scrub(v) {

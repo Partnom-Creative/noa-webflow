@@ -1,4 +1,6 @@
 /* Page transition (page-transition.js). Sits above everything, nav (1000) and video lightbox (2000) included. */
 .pt_cover { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; touch-action: none; }
-.pt_canvas { position: absolute; display: block; pointer-events: none; }
+/* translateZ gives the canvas a layer of its own: without it Safari cuts the canvas off at the screen before blurring it,
+   which leaves the page showing through along the sides. */
+.pt_canvas { position: absolute; display: block; pointer-events: none; transform: translateZ(0); }
 .pt_logo { position: absolute; inset: 0; margin: auto; display: block; height: auto; aspect-ratio: 24 / 21.6075; }

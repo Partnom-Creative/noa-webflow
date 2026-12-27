@@ -8,7 +8,7 @@
 // The page then loads code from `npm run dev` on your machine instead of GitHub.
 // Turn it off with: delete localStorage.noaDev
 import routes from './routes.js';
-import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } from './lib/transition-cover.js';
+import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX, SWIPE_FLAG, SWIPE_MS } from './lib/transition-cover.js';
 
 (function () {
   var me = document.currentScript;
@@ -48,13 +48,23 @@ import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } fro
     return best;
   }
 
-  // Arriving through a page transition (src/global/page-transition.js): start covered, in the same colour and
+  // The browser's back or forward button, not a swipe (that has already slid the page into view).
+  function cameBack() {
+    var swipe = 0;
+    try { swipe = Number(sessionStorage.getItem(SWIPE_FLAG)); sessionStorage.removeItem(SWIPE_FLAG); } catch (e) {}
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var back = nav ? nav.type === 'back_forward' : performance.navigation && performance.navigation.type === 2;
+    return back && Date.now() - swipe >= SWIPE_MS && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // Arriving through a page transition (src/global/page-transition.js) or by going back: start covered, in the same colour and
   // with the same logo the last page ended on, so there is no flash in between. page-transition.js takes over
   // from here; if it never does, the cover comes off by itself.
   function coverPage() {
     var at = 0;
     try { at = Number(sessionStorage.getItem(FLAG)); sessionStorage.removeItem(FLAG); } catch (e) {}
-    if (!at || Date.now() - at > 15000) return;
+    var back = cameBack();
+    if (!back && (!at || Date.now() - at > 15000)) return;
     var html = document.documentElement;
     var logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + LOGO_VIEWBOX + '"><path fill="' + LOGO_COLOR + '" d="' + LOGO_PATH + '"/></svg>';
     var style = document.createElement('style');
