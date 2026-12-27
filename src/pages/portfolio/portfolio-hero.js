@@ -253,12 +253,21 @@ export function createPortfolioHero(root) {
     radius = mobile ? Math.max(0, (W - 48) / 2 - (planeH * CARD_ASPECT) / 2) : S.radius * k;
     ringR = S.ringRadius * (mobile ? 0.75 : 1);
     ringH = S.ringSize * (mobile ? 0.75 : 1);
-    // The title is already up while the ring turns, so the ring stays between its two halves where there is room.
+    // The title is already up while the ring turns, so the cards keep clear of it. Side by side (desktop): the ring
+    // stays between the two halves where there is room. One above the other (phones): the ring and sphere do too.
     const parts = title ? Array.from(title.querySelectorAll('.pf_hero_title_part')).map((p) => p.getBoundingClientRect()) : [];
     if (parts.length === 2) {
-      const mid = root.getBoundingClientRect().left + W / 2;
-      const room = Math.min(mid - parts[0].right, parts[1].left - mid) - (ringH * CARD_ASPECT) / 2 - S.ringGap;
-      if (room >= S.ringMin) ringR = Math.min(ringR, room);
+      const box = root.getBoundingClientRect();
+      if (parts[1].top >= parts[0].bottom) {
+        const mid = box.top + H / 2;
+        const room = Math.min(mid - parts[0].bottom, parts[1].top - mid) - S.ringGap;
+        ringR = Math.min(ringR, W / 2 - (ringH * CARD_ASPECT) / 2 - 8, Math.max(60, room - ringH / 2));
+        radius = Math.min(radius, Math.max(60, room - planeH / 2));
+      } else {
+        const mid = box.left + W / 2;
+        const room = Math.min(mid - parts[0].right, parts[1].left - mid) - (ringH * CARD_ASPECT) / 2 - S.ringGap;
+        if (room >= S.ringMin) ringR = Math.min(ringR, room);
+      }
     }
     const tilt = (S.spinTilt * Math.PI) / 180;
     tiltAxis = [Math.sin(tilt), Math.cos(tilt), 0];
