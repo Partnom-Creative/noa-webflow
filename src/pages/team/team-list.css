@@ -18,8 +18,8 @@
 /* --- Grid view: the home page's team cards (tm_item) ---
    Name on the left, role on the right, 3:4 photo below. Sizes and colours match tm_name, tm_role and tm_img,
    so change both together. Webflow can't style a view the script switches on, so the grid lives here.
-   4 across, 3 on small desktops, 2 on tablet, 1 on phones: the widths at which the longest name and role
-   still fit on one line. */
+   4 across, 3 below 1440px, 2 below 1080px, 1 on phones: the longest name and role need 334px to stay
+   on one line, and a second line would push that photo below its neighbours. */
 .tl_wrap.is-grid [data-anm-ffg-list] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 40px 16px;
@@ -36,7 +36,7 @@
   display: grid;
   grid-template: "name role" auto "media media" auto / auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 0 12px;
+  gap: 0 8px;
   padding: 0;
   border-top: 0;
 }
@@ -75,13 +75,13 @@
   display: none;
 }
 
-@media screen and (max-width: 1359px) {
+@media screen and (max-width: 1439px) {
   .tl_wrap.is-grid [data-anm-ffg-list] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media screen and (max-width: 991px) {
+@media screen and (max-width: 1079px) {
   .tl_wrap.is-grid [data-anm-ffg-list] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
