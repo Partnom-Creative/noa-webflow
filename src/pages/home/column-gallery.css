@@ -142,7 +142,8 @@
   top: 0;
   left: 0;
   z-index: 3;
-  margin: 1rem 0 0 1rem; /* sits just below-right of the pointer */
+  margin-top: -0.75rem; /* gap above the pointer; the script centres it (xPercent, yPercent) */
+  transform-origin: 50% 100%;
   opacity: 0;
   scale: 0.6;
   transition: opacity 0.3s ease, scale 0.45s cubic-bezier(0.7, 0, 0.16, 1);

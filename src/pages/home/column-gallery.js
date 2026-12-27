@@ -640,13 +640,16 @@ export function createColumnGallery(container) {
   cursor.setAttribute('aria-hidden', 'true');
   const cursorText = makeEl('span', 'cg_pill_text', cursor);
   cursor.insertAdjacentHTML('beforeend', PILL_ARROW_SVG);
+  gsap.set(cursor, { xPercent: -50, yPercent: -100 }); // centred above the pointer
   const cursorX = gsap.quickTo(cursor, 'x', { duration: 0.45, ease: 'power3.out' });
   const cursorY = gsap.quickTo(cursor, 'y', { duration: 0.45, ease: 'power3.out' });
   let cursorPlaced = false;
 
   function moveCursor(e) {
     const r = container.getBoundingClientRect();
-    const x = e.clientX - r.left;
+    // Centred on the pointer, but never cut off by the sides of the section.
+    const half = cursor.getBoundingClientRect().width / 2 + 8;
+    const x = gsap.utils.clamp(half, Math.max(half, r.width - half), e.clientX - r.left);
     const y = e.clientY - r.top;
     if (!cursorPlaced) {
       gsap.set(cursor, { x: x, y: y });

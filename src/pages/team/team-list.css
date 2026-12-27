@@ -15,7 +15,11 @@
   object-position: 50% 42%;
 }
 
-/* --- Grid view: photo cards, 4 / 3 / 2 across --- */
+/* --- Grid view: the home page's team cards (tm_item) ---
+   Name on the left, role on the right, 3:4 photo below. Sizes and colours match tm_name, tm_role and tm_img,
+   so change both together. Webflow can't style a view the script switches on, so the grid lives here.
+   4 across, 3 on small desktops, 2 on tablet, 1 on phones: the widths at which the longest name and role
+   still fit on one line. */
 .tl_wrap.is-grid [data-anm-ffg-list] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 40px 16px;
@@ -29,42 +33,63 @@
 }
 
 .tl_wrap.is-grid .tl_link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  display: grid;
+  grid-template: "name role" auto "media media" auto / auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 12px;
   padding: 0;
   border-top: 0;
 }
 
+.tl_wrap.is-grid .tl_name {
+  grid-area: name;
+  font-family: neue-haas-grotesk-text, sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.tl_wrap.is-grid .tl_role {
+  grid-area: role;
+  color: var(--_colour---font--tertiary);
+  font-family: neue-haas-grotesk-text, sans-serif;
+  font-size: 14px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  text-align: right;
+  opacity: 1;
+}
+
 .tl_wrap.is-grid .tl_media {
+  grid-area: media;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
-  margin-bottom: 8px;
+  aspect-ratio: 3 / 4;
 }
 
 .tl_wrap.is-grid .tl_img {
-  object-position: 50% 57%; /* 4:5 cards show more of the photo, so the crop starts further down */
+  object-position: 50% 50%;
 }
 
 .tl_wrap.is-grid .tl_arrow {
   display: none;
 }
 
-@media screen and (max-width: 991px) {
+@media screen and (max-width: 1359px) {
   .tl_wrap.is-grid [data-anm-ffg-list] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
-  .tl_wrap.is-grid .tl_media {
-    grid-row: auto;
+@media screen and (max-width: 991px) {
+  .tl_wrap.is-grid [data-anm-ffg-list] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media screen and (max-width: 767px) {
   .tl_wrap.is-grid [data-anm-ffg-list] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
   }
 }
