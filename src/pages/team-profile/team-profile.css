@@ -16,12 +16,6 @@
   [data-tp-title], [data-tp-meta], [data-tp-tags], [data-tp-copy] { visibility: visible; animation: none; }
 }
 
-/* Room for descenders (g, y, p) inside each line's mask, without changing the line spacing. */
-.tp_line-mask {
-  padding-bottom: 0.2em;
-  margin-bottom: -0.2em;
-}
-
 /* Dotted arrow after "LinkedIn", as tall as the capitals (same size rule as the home page pill). */
 .tp_linkedin_text { white-space: nowrap; }
 .tp_linkedin_icon {
