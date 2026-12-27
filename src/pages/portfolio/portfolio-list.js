@@ -18,7 +18,8 @@
 //     [data-anm-ffg-cols]                    the Company / Info / Stats header (list view only)
 //     [data-anm-ffg-list]                    the Collection List's list (Portfolio, all items)
 //       [data-anm-ffg-item][data-category]   each item; data-category = the Vertical option
-//         a.pf_list_link                       Website link
+//         a.pf_list_link[data-anm-ffg-slug]    opens /case-studies/<slug>; the attribute is bound to Slug (Webflow's
+//                                              own "Collection page" link comes out as # on this list)
 //           .pf_list_name, [data-anm-ffg-media] > img, .pf_list_desc, .pf_list_stats > .pf_list_stat (HQ, vertical, year),
 //           img.pf_list_logo (Logo field; only shown in the grid)
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
@@ -82,6 +83,8 @@ function initOne(root, { order = VERTICAL_ORDER, listParts, onView, onFilter }) 
     item.dataset.category = key;
     const link = item.querySelector('a');
     if (link) {
+      const page = (link.getAttribute('data-anm-ffg-slug') || '').trim();
+      if (page) link.setAttribute('href', `/case-studies/${page}`);
       const href = link.getAttribute('href') || '';
       if (/^https?:/i.test(href)) { link.target = '_blank'; link.rel = 'noopener'; }
       else if (!href || href === '#') link.removeAttribute('href');
