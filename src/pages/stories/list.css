@@ -40,7 +40,7 @@
   .sl_arrow_icon { width: 16px; height: 16px; }
 }
 
-/* --- Grid view: image cards with a frosted strip down the middle, 3 / 2 / 1 across --- */
+/* --- Grid view: image cards with the text in the middle, 3 / 2 / 1 across --- */
 [data-sl-list].is-grid [data-anm-ffg-list] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -63,13 +63,6 @@
 }
 [data-sl-list].is-grid .sl_window { inset: 0; width: 100%; height: 100%; }
 [data-sl-list].is-grid .sl_media::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .15); }
-[data-sl-list].is-grid .sl_link::after {
-  content: "";
-  position: absolute;
-  inset: 0 14.5%;
-  -webkit-backdrop-filter: blur(54px);
-  backdrop-filter: blur(54px);
-}
 [data-sl-list].is-grid :is(.sl_meta, .sl_title, .sl_more) { position: relative; z-index: 1; max-width: 68%; }
 [data-sl-list].is-grid .sl_meta { padding-bottom: 8px; border-bottom: 1px solid currentColor; order: 0; }
 [data-sl-list].is-grid :is(.sl_dot, .sl_arrow) { display: none; }

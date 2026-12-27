@@ -26,10 +26,9 @@ import { initPortfolioLists } from '../portfolio/portfolio-list.js';
 const ORDER = ['from-the-firm', 'why-we-invested', 'physical-world-dive-perspectives', 'research'];
 const BLUR = 40;
 
-// Returns { types, filter(type) }, or nothing when there is no list on the page.
-export function initStoriesList(onFilter) {
+export function initStoriesList() {
   const root = $('[data-sl-list]');
-  if (!root) return undefined;
+  if (!root) return;
 
   setStoryLinks(root); // before the filter list, which drops links still pointing at "#"
   $$('[data-sl-arrow]', root).forEach((el) => { el.innerHTML = dottedArrow('sl_arrow_icon'); });
@@ -92,10 +91,9 @@ export function initStoriesList(onFilter) {
   window.addEventListener('scroll', queue, { passive: true });
   window.addEventListener('resize', queue);
 
-  const [list] = initPortfolioLists({
+  initPortfolioLists({
     order: ORDER,
     fade: true,
-    onFilter,
     onView(mode) {
       grid = mode === 'grid';
       rows.forEach((row) => { if (row.near || row.blur) setBlur(row); });
@@ -103,5 +101,4 @@ export function initStoriesList(onFilter) {
     },
   });
   rows.forEach((row) => near.observe(row.el)); // also reports rows a filter hides or brings back
-  return list;
 }

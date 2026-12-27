@@ -24,16 +24,15 @@ import { createWordSwap } from '../../lib/word-swap.js';
 const text = (el) => (el ? el.textContent.trim() : '');
 const key = (s) => s.toLowerCase().replace(/\s+/g, ' ');
 
-// Returns { types, filter(type) } for the hero's filter, or nothing when no story is featured.
 export function initFeaturedStories() {
   const root = $('[data-anm-featured-stories]');
-  return root ? initOne(root) : undefined;
+  if (root) initOne(root);
 }
 
 function initOne(root) {
   const tabList = $('[data-fs-tabs]', root);
   const stage = $('[data-fs-stage]', root);
-  if (!tabList || !stage) return undefined;
+  if (!tabList || !stage) return;
 
   // One article per type: the first of each, as the list is newest first.
   const byType = new Map();
@@ -42,11 +41,11 @@ function initOne(root) {
     if (!type || byType.has(key(type))) el.remove();
     else byType.set(key(type), { type, el });
   });
-  if (!byType.size) { root.remove(); return undefined; }
+  if (!byType.size) { root.remove(); return; }
 
   // One link per type.
   const model = $('[data-fs-tab]', tabList);
-  if (!model) return undefined;
+  if (!model) return;
   const slides = [];
   $$('[data-fs-tab]', tabList).forEach((tab) => {
     const found = byType.get(key(text(tab)));
@@ -88,15 +87,12 @@ function initOne(root) {
     s.tab.setAttribute('href', '#');
     s.tab.addEventListener('click', (e) => { e.preventDefault(); select(i); });
     s.tab.addEventListener('keydown', (e) => {
-      // Only the links the filter leaves on show.
-      const shown = slides.map((_, k) => k).filter((k) => !slides[k].tab.hidden);
-      const n = shown.length;
-      const at = shown.indexOf(i);
+      const n = slides.length;
       let to = null;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = shown[(at + 1) % n];
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = shown[(at - 1 + n) % n];
-      else if (e.key === 'Home') to = shown[0];
-      else if (e.key === 'End') to = shown[n - 1];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') to = (i + 1) % n;
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') to = (i - 1 + n) % n;
+      else if (e.key === 'Home') to = 0;
+      else if (e.key === 'End') to = n - 1;
       else if (e.key === ' ' || e.key === 'Enter') to = i;
       if (to == null) return;
       e.preventDefault();
@@ -110,16 +106,6 @@ function initOne(root) {
   let active = -1;
   select(Math.max(0, slides.findIndex((s) => s.tab.classList.contains('is-active'))));
   stage.classList.add('fs_ready');
-
-  return {
-    types: slides.map((s) => s.type),
-    // One type: only its link and story. No type, or one without a featured story: every link, story unchanged.
-    filter(to) {
-      const type = slides.some((s) => s.type === to) ? to : '';
-      slides.forEach((s) => { s.tab.hidden = !!type && s.type !== type; });
-      if (type) select(slides.findIndex((s) => s.type === type));
-    },
-  };
 
   function select(i) {
     if (i === active) return;

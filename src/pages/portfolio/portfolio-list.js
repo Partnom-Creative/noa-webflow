@@ -65,15 +65,15 @@ const slug = (s) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 const ICON_GRID = '<span class="pf_list_icon is-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></span>';
 const ICON_LIST = '<span class="pf_list_icon is-list" aria-hidden="true"><span></span><span></span><span></span></span>';
 
-function initOne(root, { order = VERTICAL_ORDER, fade = false, onFilter, onView }) {
-  if (root.dataset.ffgReady) return undefined;
+function initOne(root, { order = VERTICAL_ORDER, fade = false, onView }) {
+  if (root.dataset.ffgReady) return;
   const bar = root.querySelector('[data-anm-ffg-bar]');
   const list = root.querySelector('[data-anm-ffg-list]');
-  if (!bar || !list) return undefined;
+  if (!bar || !list) return;
   root.dataset.ffgReady = 'true';
 
   const items = Array.from(list.querySelectorAll('[data-anm-ffg-item]'));
-  if (!items.length) return undefined;
+  if (!items.length) return;
 
   // Each item's vertical: the bound attribute, or the vertical stat's text as a fallback.
   const data = items.map((item) => {
@@ -328,11 +328,7 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onFilter, onView 
   }
 
   filterBtns.forEach((b) => {
-    b.addEventListener('click', () => {
-      if (b.dataset.filter === activeFilter) return;
-      applyFilter(b.dataset.filter, reduce);
-      onFilter?.(found.get(activeFilter) || '');
-    });
+    b.addEventListener('click', () => applyFilter(b.dataset.filter, reduce));
   });
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view, reduce)));
 
@@ -353,24 +349,14 @@ function initOne(root, { order = VERTICAL_ORDER, fade = false, onFilter, onView 
   applyFilter('all', true);
   setView(viewMode, true);
   root.classList.add('is-ffg-ready');
-
-  return {
-    types: keys.map((k) => found.get(k)),
-    filter(type) {
-      const key = type ? slug(type) : 'all';
-      if (key !== activeFilter && (key === 'all' || found.has(key))) applyFilter(key, reduce);
-    },
-  };
 }
 
 // Options, all optional (Portfolio and Team pass none):
 //   order      tab order, as slugs; other values come after, alphabetically
 //   fade       true: filter and view changes only fade, nothing moves
-//   onFilter   called with the type's name ('' = All) when a visitor clicks a tab
 //   onView     called with 'list' or 'grid' once the layout has changed, and at the start
-// Returns one { types, filter(type) } per list on the page.
 export function initPortfolioLists(options = {}) {
-  if (!gsap) return [];
+  if (!gsap) return;
   ensureEases();
-  return Array.from(document.querySelectorAll('[data-anm-flip-filter]'), (root) => initOne(root, options)).filter(Boolean);
+  document.querySelectorAll('[data-anm-flip-filter]').forEach((root) => initOne(root, options));
 }
