@@ -2,9 +2,9 @@
 //
 // Markup lives in the Designer (Portfolio Template page):
 //   .co_hero_img / .co_more_img      pairs: Hero Image, then Cover Image as the fallback
-//   .co_hero_title                   company name; dark on clearly light images, else white (hero-tone.js)
+//   .co_hero_title                   company name; its colour is set on the class in Webflow
 //   .co_info_*                       Portfolio Info rows, bound to the company's fields
-//     [data-co-website] > [data-co-website-text]   website link; the text is cleaned to "span.io"
+//     [data-co-website] > [data-co-website-text]   website link; the text is the Website Text field ("span.io")
 //     [data-co-sector], [data-co-vertical]          shown as "Energy & grid · The Infrastructure"
 //   [data-co-intro]                  Intro field; falls back to [data-co-description] when empty
 //   [data-co-stories-src]            hidden Collection List: every Story that has a Company set
@@ -21,7 +21,7 @@
 // story (or the external article for news). Other Investments shows the next two companies by Order, wrapping.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 import { $, $$ } from '../../lib/dom.js';
-import { initHeroTone } from './hero-tone.js';
+import { initInfoIntro } from './info-intro.js';
 
 const ROWS = [
   { label: 'Why we invested', category: 'why we invested' },
@@ -65,7 +65,11 @@ function initInfo() {
     if (!href || href === '#') link.closest('.co_info_row')?.remove();
     else { link.target = '_blank'; link.rel = 'noopener'; }
   }
-  if (linkText) linkText.textContent = text(linkText).replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+  // The clean address comes from the CMS (Website Text). Only a company where that is blank gets it from the link.
+  if (link && linkText && isEmpty(linkText)) {
+    linkText.textContent = link.hostname.replace(/^www\./i, '');
+    linkText.classList.remove('w-dyn-bind-empty');
+  }
 
   const sector = $('[data-co-sector]');
   const vertical = $('[data-co-vertical]');
@@ -199,8 +203,8 @@ function initMore() {
 export function initCompany() {
   if (!$('.co_info_wrap') && !$('[data-co-stories-list]')) return;
   pickImages();
-  initHeroTone();
   initInfo();
   initStories();
   initMore();
+  initInfoIntro();
 }
