@@ -8,6 +8,13 @@
   height: 24px;
 }
 
+/* --- Portrait framing ---
+   The photos are tall (9:16) with empty wall above the head, and .tl_img crops from the very top.
+   Move the crop down so the head sits near the top and the shoulders and chest show. */
+.tl_media .tl_img {
+  object-position: 50% 42%;
+}
+
 /* --- Grid view: photo cards, 4 / 3 / 2 across --- */
 .tl_wrap.is-grid [data-anm-ffg-list] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -35,6 +42,10 @@
   height: auto;
   aspect-ratio: 4 / 5;
   margin-bottom: 8px;
+}
+
+.tl_wrap.is-grid .tl_img {
+  object-position: 50% 57%; /* 4:5 cards show more of the photo, so the crop starts further down */
 }
 
 .tl_wrap.is-grid .tl_arrow {
