@@ -6,6 +6,7 @@ import './global.css';
 import '../lib/gradient-reveal.css';
 import './page-transition.css';
 import { initPageTransition } from './page-transition.js';
+import { initNavMenu } from './nav-menu.js';
 
 initPageTransition();
 
@@ -19,6 +20,8 @@ ready(() => {
     const second = track.querySelector('[data-ticker-half="b"]');
     if (first && second) second.replaceChildren(...first.cloneNode(true).childNodes);
   });
+
+  initNavMenu();
 
   // Gradient reveal on any [data-anm-reveal] element. Loaded here, not imported at the top: this file
   // runs from the <head>, before Webflow's GSAP exists.

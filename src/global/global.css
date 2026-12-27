@@ -12,3 +12,9 @@
 @media (prefers-reduced-motion: reduce) {
   .nav_ticker_track { animation: none; }
 }
+
+/* Phone menu (nav-menu.js): the page behind stays put while it is open. */
+@media (max-width: 767px) {
+  .nav-menu-open { overflow: hidden; }
+}
+.nav_menu { overscroll-behavior: contain; }
