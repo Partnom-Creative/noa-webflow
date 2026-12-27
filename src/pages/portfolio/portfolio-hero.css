@@ -51,19 +51,6 @@
   -webkit-user-drag: none;
 }
 
-/* Title words rise out of a mask. */
-[data-anm-pf-title] .pf_hero_word_mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-}
-
-[data-anm-pf-title] .pf_hero_word {
-  display: inline-block;
-}
-
 /* Caption copies made per card shown (the Designer one stays hidden as the template). */
 [data-anm-portfolio-hero] .pf_hero_caption.is-live {
   visibility: visible;

@@ -1,5 +1,5 @@
 // About hero: one orb, three scenes, one pinned stage.
-//   1. The orb sits between the two halves of the heading.
+//   1. The orb sits between the two halves of the heading, which wipe in one after the other on load (lib/hero-wipe.js).
 //   2. Scroll: the heading and the story travel up past the orb, and every line parts around it.
 //      (Phones and tablets: the orb moves to the left edge and the story curves round its side.)
 //   3. The orb moves into the sector ring, and the page rests there.
@@ -17,6 +17,7 @@
 //   .ab_orb.is-marker only shows in the Designer, where the orb passes.
 // The tab fires  noa:about-tab  ({ detail: { index, orb } }) on the section. What each tab does to the orb is still to come.
 import { gsap, ScrollTrigger, CustomEase } from '../../lib/gsap-global.js';
+import { heroWipe } from '../../lib/hero-wipe.js';
 import { createOrb } from './orb.js';
 
 // --- Settings (vw / vh = share of the stage) ---
@@ -370,6 +371,7 @@ export function initAboutHero(root) {
   choose(0, true);
   orb.resize();
   render();
+  heroWipe(headParts);
   gsap.to(state, {
     p: 1,
     ease: 'none',

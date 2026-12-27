@@ -1,12 +1,13 @@
 // Page transition, on every link to another page of the site.
 //   1. A soft green hill rises from the bottom of the screen and swells until its dark core fills it.
-//   2. The noa logo sweeps in on the solid colour, and the browser goes to the next page.
+//   2. The noa logo sweeps in on the dark core while the hill is still rising, then the browser goes to the next page.
 //   3. The next page opens already covered (src/loader.js paints that before anything else). The logo fades,
 //      and the hill shrinks away through the top, uncovering the page from the bottom up.
 // The hill is Annnimate's Gradient Reveal (https://annnimate.com/animations/gradient-reveal), played on a timer
 // instead of by scrolling, starting and ending off screen, with see-through outer bands so it blends into any page.
 //
-// Load animations wait for step 3 through onPageEnter() (src/lib/page-enter.js).
+// Load animations wait for step 3 through onPageEnter(), hero titles until the hill has cleared them through
+// onUncovered() (both in src/lib/page-enter.js).
 // Left alone: links to other sites, new tabs, files, #anchors, the browser's back and forward, visitors who
 // prefer reduced motion, and any link (or parent of one) with the attribute  data-no-transition .
 // For tuning, in the console:  noaTransition.scrub(0 to 2)  (1 = covered),  noaTransition.clear()
@@ -15,11 +16,14 @@ import { COVER_COLOR, FLAG, LOGO_COLOR, LOGO_PATH, LOGO_SIZE, LOGO_VIEWBOX } fro
 
 // --- Timing (ms) ---
 const RISE = 950;       // hill covers the page
-const LOGO_IN = 300;
-const LOGO_HOLD = 150;   // shortest time the logo stays on the new page
+const LOGO_AT = 0.5;     // share of RISE after which the logo starts, just behind the dark core reaching the middle
+const LOGO_IN = 500;
+const LOGO_HOLD = 250;   // shortest time the logo stays on the new page
 const LOGO_OUT = 150;
 const LEAVE = 900;      // hill uncovers the new page
 const ENTER_AT = 0.5;    // share of LEAVE after which the new page's own animations start
+const EDGE_AT = 0.3;     // a hero title starts when this share of the hill has passed it: a little before it shows,
+                         // as its wipe starts slowly, so the first letters come in right behind the hill
 const MAX_WAIT = 3000;   // never hold a slow page back longer than this
 
 // --- Look ---
@@ -127,6 +131,12 @@ function createCover() {
     band(CORE, null, top);
   }
 
+  // While the hill hangs from the top: how far down it reaches at x, for onUncovered().
+  const edge = (x) => {
+    const i = Math.round(((x + pad) / (W + 2 * pad)) * SAMPLES);
+    return hs[Math.min(SAMPLES, Math.max(0, i))] * EDGE_AT;
+  };
+
   const onResize = () => { measure(); draw(last[0], last[1]); };
   window.addEventListener('resize', onResize);
   measure();
@@ -134,6 +144,7 @@ function createCover() {
 
   return {
     draw,
+    edge,
     logoIn: (p) => { logo.style.opacity = 1; if (p < 1) wipe.set(p); else wipe.off(); },
     logoOpacity: (o) => { logo.style.opacity = o; },
     remove() { window.removeEventListener('resize', onResize); el.remove(); },
@@ -181,8 +192,13 @@ async function leave(href) {
   if (cover) cover.remove();
   const mine = cover = createCover();
   mine.logoOpacity(0);
-  await animate(RISE, (t) => mine.draw(t < 1 ? EDGE * t : 1, false)); // the swell speeds up by itself
-  await animate(LOGO_IN, (t) => mine.logoIn(sineInOut(t)));
+  const logoStart = RISE * LOGO_AT;
+  const full = Math.max(RISE, logoStart + LOGO_IN); // covered, and the logo complete
+  await animate(full, (t) => {
+    const ms = t * full;
+    mine.draw(ms < RISE ? EDGE * (ms / RISE) : 1, false); // the swell speeds up by itself
+    if (ms >= logoStart) mine.logoIn(sineInOut(Math.min(1, (ms - logoStart) / LOGO_IN)));
+  });
   if (cover !== mine) return;
   try { sessionStorage.setItem(FLAG, String(Date.now())); } catch (e) { /* the next page just opens uncovered */ }
   location.href = href;
@@ -209,6 +225,7 @@ async function enter() {
   await animate(LEAVE, (t) => {
     mine.draw(EDGE * (1 - t), true);
     if (t >= ENTER_AT) pageEntered();
+    document.dispatchEvent(new CustomEvent('noa:page-uncover', { detail: { edge: t < 1 ? mine.edge : () => -Infinity } }));
   });
   if (cover === mine) clear();
 }

@@ -6,7 +6,8 @@
 //   3. The ring cards collapse into a stack in the middle, growing as they go.
 //   4. All cards burst out of the stack onto a sphere (power3.out with a small overshoot).
 //   5. The sphere turns slowly on an axis tilted 23 degrees. Drag to turn it yourself (the wheel scrolls the page and nudges it)
-//      (it then stops turning on its own, like the reference). The title words then rise in, left to right.
+//      (it then stops turning on its own, like the reference).
+// The title wipes in on its own as the page opens, first half then second (lib/hero-wipe.js), before the cards arrive.
 // Hover a card: its name and round rise in under the sphere. Click a card: it grows to 70% of the hero
 // height in the middle while the others are pushed out and fade; a "Close" label follows the cursor.
 // Click anywhere or press Escape to close.
@@ -14,7 +15,7 @@
 // Markup lives in the Designer (Portfolio page):
 //   [data-anm-portfolio-hero]              root (.pf_hero_wrap). Optional: data-anm-count="18"
 //     [data-anm-pf-stage]                    the cards are built in here
-//     [data-anm-pf-title]                    the h1; its words rise in once the sphere has formed
+//     [data-anm-pf-title]                    the h1; its two .pf_hero_title_part wipe in on load
 //     [data-anm-pf-caption]                  template for the name | round caption (copied for each card shown)
 //       [data-anm-pf-caption-name], .pf_hero_caption_divider, [data-anm-pf-caption-round]
 //     Collection List (Portfolio, "Show in Portfolio Hero" = on, limit 18), hidden
@@ -23,6 +24,7 @@
 // The reference draws its cards with three.js, and they always face the camera, so here they are DOM buttons
 // placed with the same camera maths (60 degree field of view). They stay sharp, focusable and clickable.
 import { gsap } from '../../lib/gsap-global.js';
+import { heroWipe } from '../../lib/hero-wipe.js';
 import { onPageEnter } from '../../lib/page-enter.js';
 
 // --- Reference settings (sizes are px at the sphere's centre depth) ---
@@ -31,14 +33,14 @@ const S = {
   planeSize: 82,          // card height in the sphere
   centerRatio: 120 / 82,  // stacked card height, relative to planeSize
   ringRadius: 240,
+  ringGap: 12,            // px kept clear between the ring and the title
+  ringMin: 130,           // a ring smaller than this would crowd its cards: it passes behind the title instead
   ringSize: 70,           // card height on the ring
   ringCount: 10,
   ringStartAngle: -90,
   ringStep: 36,           // degrees between ring cards
   ringStagger: 0.1,
   ringFade: 1,
-  titleLead: 0.1,         // the title starts this long after the burst begins
-  titleGlide: 0.06,       // each title half starts this share of the screen width nearer the centre
   revealDelay: 1.5,       // the reference waits 2s for its preloader video; we have none, so a little less
   circleSpin: 0.5,        // ring turn, degrees per frame
   fastSpinDelay: 1.3,
@@ -146,23 +148,6 @@ function pickSource(img) {
   return img.getAttribute('src') || img.currentSrc || '';
 }
 
-// Wraps each word of an element in a mask + inner span, and returns the inner spans in reading order.
-function splitWords(el) {
-  const words = el.textContent.trim().split(/\s+/);
-  el.textContent = '';
-  return words.map((w, i) => {
-    const mask = document.createElement('span');
-    mask.className = 'pf_hero_word_mask';
-    const inner = document.createElement('span');
-    inner.className = 'pf_hero_word';
-    inner.textContent = w;
-    mask.appendChild(inner);
-    el.appendChild(mask);
-    if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
-    return inner;
-  });
-}
-
 export function initPortfolioHeroes() {
   const instances = Array.from(document.querySelectorAll('[data-anm-portfolio-hero]')).map(createPortfolioHero).filter(Boolean);
   window.portfolioHeroes = instances;
@@ -192,8 +177,10 @@ export function createPortfolioHero(root) {
     return null;
   }
 
-  const titleWords = title ? Array.from(title.querySelectorAll('.pf_hero_title_part')).flatMap(splitWords) : [];
-  if (titleWords.length) gsap.set(titleWords, { yPercent: 100, opacity: 0 });
+  if (title) {
+    heroWipe(Array.from(title.querySelectorAll('.pf_hero_title_part')));
+    gsap.set(title, { visibility: 'visible' });
+  }
 
   // --- 3. Cards ---
   const n = data.length;
@@ -266,6 +253,13 @@ export function createPortfolioHero(root) {
     radius = mobile ? Math.max(0, (W - 48) / 2 - (planeH * CARD_ASPECT) / 2) : S.radius * k;
     ringR = S.ringRadius * (mobile ? 0.75 : 1);
     ringH = S.ringSize * (mobile ? 0.75 : 1);
+    // The title is already up while the ring turns, so the ring stays between its two halves where there is room.
+    const parts = title ? Array.from(title.querySelectorAll('.pf_hero_title_part')).map((p) => p.getBoundingClientRect()) : [];
+    if (parts.length === 2) {
+      const mid = root.getBoundingClientRect().left + W / 2;
+      const room = Math.min(mid - parts[0].right, parts[1].left - mid) - (ringH * CARD_ASPECT) / 2 - S.ringGap;
+      if (room >= S.ringMin) ringR = Math.min(ringR, room);
+    }
     const tilt = (S.spinTilt * Math.PI) / 180;
     tiltAxis = [Math.sin(tilt), Math.cos(tilt), 0];
     const boxH = openHeight();
@@ -381,32 +375,11 @@ export function createPortfolioHero(root) {
   }
 
   // --- 8. Intro ---
-  // Runs as the cards burst out: the words rise in, left to right, while each half
-  // glides out from the centre towards its edge, riding the burst.
-  let titleShown = false;
-  function revealTitle(delay = 0) {
-    if (!title || titleShown) return;
-    titleShown = true;
-    gsap.set(title, { visibility: 'visible' });
-    if (!titleWords.length) return;
-    if (reduce) { gsap.set(titleWords, { yPercent: 0, opacity: 1 }); return; }
-    gsap.to(titleWords, { yPercent: 0, opacity: 1, duration: 0.9, ease: TEXT_EASE, stagger: 0.07, delay });
-    const parts = Array.from(title.querySelectorAll('.pf_hero_title_part'));
-    parts.forEach((part, i) => {
-      const dir = i === 0 ? 1 : i === parts.length - 1 ? -1 : 0;
-      if (!dir) return;
-      gsap.fromTo(part, { x: () => dir * window.innerWidth * S.titleGlide }, {
-        x: 0, duration: S.explodeDuration + 0.4, ease: 'power3.out', delay, clearProps: 'transform',
-      });
-    });
-  }
-
   function finishIntro() {
     intro = false;
     exploding = false;
     collapsing = false;
     cards.forEach((c) => { c.el.style.pointerEvents = ''; });
-    revealTitle();
   }
 
   function explode() {
@@ -422,7 +395,6 @@ export function createPortfolioHero(root) {
       c.explode = 0;
     });
     exploding = true;
-    revealTitle(S.titleLead);
     let left = cards.length;
     cards.forEach((c) => {
       gsap.to(c, {
@@ -441,6 +413,7 @@ export function createPortfolioHero(root) {
   }
 
   function reveal() {
+    measure(); // again, now the title's font is in
     countTo(100, () => gsap.to(counter, { yPercent: -200, duration: 0.7, ease: TEXT_EASE }));
     ringCards.forEach((c, i) => {
       gsap.fromTo(c.appear, { o: 0 }, { o: 1, duration: S.ringFade, ease: 'power3.out', delay: i * S.ringStagger });
