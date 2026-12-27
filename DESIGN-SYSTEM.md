@@ -210,6 +210,21 @@ Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<sl
 
 Renames done on 2026-12-09 are listed in `scripts/lumos/rename-map.json`.
 
+### About page (`/about`)
+
+The hero is built from Webflow layers; `src/pages/about` only animates them. Words and figures are edited in Webflow.
+In the Designer the three scenes sit under each other; `about.css` stacks them into one pinned stage on the site.
+
+- `ab_wrap` [data-anm-about-hero] (its height is the scroll length, set by the script) > `ab_stage` > three scenes:
+  - `ab_intro`: `ab_heading u-text-style-display-medium` (h1, two `ab_line_part`) and `ab_orb`.
+  - `ab_story u-text-style-display-medium`: one `ab_line` per line, each with two `ab_line_part` (left half `is-left`, right half).
+  - `ab_panel`: `ab_top` (`ab_title u-text-style-h2`, `ab_tabs u-text-style-title-main` > `ab_tab`), `ab_detail` (`ab_name u-text-style-h6`, `ab_figure u-text-style-display-large`), `ab_ring` > `ab_ring_line` and nine `ab_step is-1` to `is-9` (`ab_step_dot`, `ab_step_label u-text-style-title-medium` > `ab_step_num`, `ab_step_name`, `ab_step_figure`).
+- A sector's figure is its `ab_step_figure` text ("$6.3tn", "$X.Xtn" while unknown). It is hidden on the ring and shows large bottom left when that sector is chosen.
+- `ab_orb` is a gradient stand-in in the Designer; on the site the script draws the WebGL orb in it. `ab_orb is-marker` only shows in the Designer, to mark where the orb passes.
+- Edge case: heading and story are sized with the screen on the site (48px from 1656 up) so the lines always fit either side of the orb.
+- Scroll takes the orb to the ring, and the faster the scroll the more the paint churns. The ring itself changes on click only.
+- `is-small` on the root (below 992px): the orb sits at the left edge of the story, the ring is stacked under the title and shows numbers only.
+
 ---
 
 ## 5b. Arrows

@@ -6,6 +6,7 @@
 // add the custom attribute  data-page = "home"  and that bundle loads instead.
 export default {
   '/': 'home',
+  '/about': 'about',
   '/portfolio': 'portfolio',
   '/case-studies/*': 'company',
   '/stories': 'stories',
