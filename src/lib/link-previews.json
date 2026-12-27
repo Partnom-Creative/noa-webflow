@@ -165,6 +165,11 @@
   "t": "Enter | Wärmepumpe & Photovoltaik: vergleichen, sparen, installieren",
   "d": "Wärmepumpe & PV vergleichen und passgenau planen: individuelle Gebäudeanalyse, maximale Förderung und Installation durch geprüfte Fachbetriebe."
  },
+ "https://www.google.com/maps/search/?api=1&query=32+Wigmore+Street+London+W1U+2RP": {
+  "t": "Google Maps",
+  "d": "Find local businesses, view maps and get driving directions in Google Maps.",
+  "i": "https://maps.google.com/maps/api/staticmap?center=51.5407872%2C-0.1540096&zoom=13&size=900x900&language=en&sensor=false&key=AIzaSyBoYjeRtfVI0Jd8Q_9mnflo9i4sOYpShB0&signature=8G1jW7wbCy88Dnyq5jN46j3xSqc"
+ },
  "https://www.gov.uk/government/consultations/mandatory-climate-related-financial-disclosures-by-publicly-quoted-companies-large-private-companies-and-llps": {
   "t": "Mandatory climate-related financial disclosures by publicly quoted companies, large private companies and LLPs",
   "d": "A consultation seeking views on proposals to require mandatory TCFD aligned climate-related financial disclosures from publicly quoted companies, large private companies…",
@@ -174,6 +179,9 @@
   "t": "Desalination plants among proposals to find new water for Arizona",
   "d": "Three years after an obscure Arizona agency was charged with finding new water supplies for the state it has received six proposals from groups who hope to tap more than…",
   "i": "https://npr.brightspotcdn.com/dims4/default/184432a/2147483647/strip/true/crop/3786x1988+0+430/resize/1200x630!/quality/90/?url=https%3A%2F%2Fnpr-brightspot.s3.amazonaws.com%2F4a%2F2c%2F082b588f4e0489f266b8c1e0c72a%2Fadobestock-22049264.jpeg"
+ },
+ "https://www.linkedin.com/company/noavc": {
+  "t": "noa VC | LinkedIn"
  },
  "https://www.linkedin.com/in/alexander-m%C3%BCller-3a64b51a7/": {
   "t": "Alexander Müller - Enter | LinkedIn"
@@ -272,5 +280,8 @@
   "t": "Innovative Geothermal Drilling Technology",
   "d": "IEA Geothermal",
   "i": "https://i.ytimg.com/vi/I4IXeY7JyH0/hqdefault.jpg"
+ },
+ "https://x.com/noa_vc": {
+  "t": "X"
  }
 }
