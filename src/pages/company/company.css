@@ -10,6 +10,11 @@
   display: none;
 }
 
+/* --- Company name on a dark hero image (hero-tone.js measures the image) --- */
+.co_hero_title.is-on-dark {
+  color: var(--_colour---font--inverse);
+}
+
 /* --- Story rows (Figma node 94:3103): 112px title, dotted arrow, 56px padding, 1px rule above --- */
 .co_row {
   display: flex;
