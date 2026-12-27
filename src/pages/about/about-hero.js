@@ -45,7 +45,7 @@ const SMALL_WIPE = 1;        // seconds for the shorter texts; the title takes t
 const SWAP = 0.3;            // seconds the new ring waits for the old one to go when the tab changes
 const NAME_IN = 0.2;         // seconds a new name waits for the old one to sweep out
 const GOO_AT = 0.8;          // share of the orb's move after which the verticals' dots may replace the orb
-const GOO_SIZE = 1.1;        // width of the dots' shape, in orbs
+const GOO_SIZE = 0.75;       // width of the dots' shape, in orbs
 const ORB_FADE = 0.5;        // seconds
 const EASE = 'noaAboutInOut';
 const TEXT_EASE = 'noaAboutOut';
@@ -173,6 +173,7 @@ export function initAboutHero(root) {
   const figureColor = getComputedStyle(figure).color;
   let textIn = false;
   let figureIn = false;
+  let orbFade = null;
   $('.ab_tabs').style.pointerEvents = 'none';
   function showText(on) {
     if (on === textIn) return;
@@ -210,7 +211,8 @@ export function initAboutHero(root) {
   function showGoo(on) {
     if (on === gooIn) return;
     gooIn = on;
-    gsap.to(orbEl, { autoAlpha: on ? 0 : 1, duration: dur(ORB_FADE), delay: on ? 0 : dur(0.15), ease: 'sine.inOut', overwrite: 'auto' });
+    if (orbFade) orbFade.kill(); // it may still be waiting on its delay
+    orbFade = gsap.to(orbEl, { autoAlpha: on ? 0 : 1, duration: dur(ORB_FADE), delay: on ? 0 : dur(0.15), ease: 'sine.inOut' });
     if (on) goo.show(verticalSet.active);
     else goo.hide();
   }

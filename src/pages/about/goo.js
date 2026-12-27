@@ -1,6 +1,7 @@
 // The verticals: seven dots joined by gooey links, drawn as one SVG path (Figma 472:1837).
 // Every vertical is the same seven dots on a hexagon, one in the middle; only the links and the turn differ.
-// The dots gather in the middle, turn, and spread into the next shape. Links stretch, pinch and snap on the way.
+// The dots all go straight to the middle, become one round dot, and come straight back out as the next shape.
+// They move together, so the shape stays even all the way; the links shorten and stretch with them.
 //
 //   const goo = createGoo(parent);
 //   goo.show(0)     come up in the middle and spread into shape 0; called again with another number, change shape
@@ -21,12 +22,9 @@ const SHAPES = [
   { first: -90, dot: 0.3434, neck: 0.16, links: ['01', '04', '03', '05', '23', '56'] },
 ];
 const WIDE = 2.77;         // a shape's width in gaps
-const GATHER = 0.2;        // how close to the middle the dots come between two shapes (0 = all on one spot)
-const FAT = 1.3;           // how much bigger the dots are while gathered
+const FAT = 1.35;          // size of the one dot in the middle, in dots
 const IN = 0.5;            // seconds to gather
-const OUT = 0.95;          // seconds to spread
-const STAGGER = 0.035;     // seconds between dots
-const LINK = 0.6;          // seconds for a link to form
+const OUT = 0.9;           // seconds to spread
 const NEAR = [2.05, 2.45]; // distance in radii under which any two dots melt together, and where they let go
 const PINHOLE = 1.92;      // distance in radii under which the gap between three dots closes
 
@@ -71,8 +69,6 @@ export function createGoo(parent) {
   const all = Object.values(links);
   let unit = 100;
   let shape = -1;
-  let turned = 0;     // the hexagon's angle, always growing, so every change turns the dots
-  let shift = 0;      // which place of the shape dot 1 stands on
   let tl = null;
 
   function draw() {
@@ -98,40 +94,29 @@ export function createGoo(parent) {
     path.setAttribute('d', d);
   }
 
-  // Which dots a shape links, given where dot 1 stands.
-  const place = (dot) => (dot ? ((dot - 1 + shift) % 6) + 1 : 0);
-  const linked = (to, l) => {
-    const p = [place(l.i), place(l.j)].sort();
-    return to.links.includes(p.join(''));
-  };
+  function gather(size, seconds) {
+    tl.to(dots, { far: 0, duration: seconds, ease: 'power2.inOut' }, 0);
+    tl.to(body, { dot: size, duration: seconds, ease: 'power2.inOut' }, 0);
+  }
 
   function show(next) {
     if (next === shape) return;
-    const from = shape;
-    const to = SHAPES[next];
     shape = next;
-    // on to the new shape's angle, at least a sixth of a turn further
-    const before = turned;
-    turned += 60;
-    while ((((turned - to.first) % 60) + 60) % 60) turned += 30;
-    shift = ((Math.round((turned - to.first) / 60) % 6) + 6) % 6;
+    const to = SHAPES[next];
+    const fresh = body.dot < 0.01;
+    const mid = fresh ? 0.4 : IN;
     if (tl) tl.kill();
     tl = gsap.timeline({ onUpdate: draw });
-    const t0 = from < 0 ? 0.25 : IN * 0.55;
-    if (from < 0) {
-      if (body.dot < 0.01) dots.forEach((d, k) => { d.far = 0; d.angle = before + (k - 1) * 60; });
-      tl.to(body, { dot: to.dot * FAT, neck: to.neck, duration: 0.45, ease: 'power2.out' }, 0);
-      tl.to(all, { on: 0, duration: 0.2, ease: 'none' }, 0);   // left over when it comes back halfway through leaving
-    } else {
-      tl.to(all, { on: 0, duration: IN * 0.7, ease: 'power2.in' }, 0);
-      tl.to(body, { dot: to.dot * FAT, neck: to.neck, duration: IN, ease: 'sine.inOut' }, 0);
-      tl.to(dots.slice(1), { far: GATHER, angle: (k) => lerp(before, turned, 0.4) + k * 60, duration: IN, ease: 'power2.inOut' }, 0);
-    }
-    dots.slice(1).forEach((d, k) => {
-      tl.to(d, { far: 1, angle: turned + k * 60, duration: OUT, ease: 'noaAboutInOut' }, t0 + k * STAGGER);
-    });
-    tl.to(body, { dot: to.dot, duration: OUT, ease: 'noaAboutInOut' }, t0 + 0.08);
-    tl.to(all.filter((l) => linked(to, l)), { on: 1, duration: LINK, ease: 'sine.inOut' }, t0 + OUT * 0.45);
+    if (fresh) dots.forEach((d) => { d.far = 0; });
+    gather(to.dot * FAT, mid);
+    // all on one spot: nobody sees the dots take their new places and links
+    tl.add(() => {
+      dots.forEach((d, k) => { d.angle = to.first + (k - 1) * 60; });
+      Object.keys(links).forEach((key) => { links[key].on = to.links.includes(key) ? 1 : 0; });
+      body.neck = to.neck;
+    }, mid);
+    tl.to(dots.slice(1), { far: 1, duration: OUT, ease: 'power2.inOut' }, mid);
+    tl.to(body, { dot: to.dot, duration: OUT, ease: 'power2.inOut' }, mid);
     if (still) tl.progress(1);
   }
 
@@ -140,9 +125,8 @@ export function createGoo(parent) {
     shape = -1;
     if (tl) tl.kill();
     tl = gsap.timeline({ onUpdate: draw });
-    tl.to(all, { on: 0, duration: 0.3, ease: 'power2.in' }, 0);
-    tl.to(dots.slice(1), { far: 0, duration: 0.4, ease: 'power2.inOut' }, 0);
-    tl.to(body, { dot: 0, duration: 0.3, ease: 'power2.in' }, 0.22);
+    tl.to(dots, { far: 0, duration: 0.42, ease: 'power2.inOut' }, 0);
+    tl.to(body, { dot: 0, duration: 0.3, ease: 'power2.in' }, 0.24);   // one dot first, then gone
     if (still) tl.progress(1);
   }
 
