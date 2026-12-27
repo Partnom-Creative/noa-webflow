@@ -5,6 +5,7 @@
 //   .co_hero_title                   company name; its colour is set on the class in Webflow (motion: company-hero.js)
 //   .co_info_*                       Portfolio Info rows, bound to the company's fields
 //     [data-co-website] > [data-co-website-text]   website link; the text is the Website Text field ("span.io")
+//                                  hovering it shows the preview card, [data-sy-preview] (lib/link-previews.js)
 //     [data-co-sector], [data-co-vertical]          shown as "Energy & grid · The Infrastructure"
 //   [data-co-intro]                  Intro field; falls back to [data-co-description] when empty
 //   [data-co-stories-src]            hidden Collection List: every Story that has a Company set
@@ -21,6 +22,7 @@
 // story (or the external article for news). Other Investments shows the next two companies by Order, wrapping.
 import { gsap, CustomEase } from '../../lib/gsap-global.js';
 import { $, $$ } from '../../lib/dom.js';
+import { initLinkPreviews } from '../../lib/link-previews.js';
 import { initCompanyHero } from './company-hero.js';
 import { initInfoIntro } from './info-intro.js';
 
@@ -209,4 +211,6 @@ export function initCompany() {
   initStories();
   initMore();
   initInfoIntro();
+  const info = $('.co_info_card');
+  if (info) initLinkPreviews(info);
 }

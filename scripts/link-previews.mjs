@@ -1,12 +1,12 @@
-// Collects a preview (title, description, image) for every outside link in the stories, so hovering a link can
-// show it without calling any other service. Writes src/pages/story/link-previews.json (committed).
+// Collects a preview (title, description, image) for every outside link in the stories and every company's website, so hovering a link can
+// show it without calling any other service. Writes src/lib/link-previews.json (committed).
 //   npm run previews              only looks up links that are new, or that failed last time
 //   npm run previews -- --all     looks up every link again
 // `npm run release` runs it too. It reads the published stories, so publish a new story first.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const SITE = 'https://noa-db068e.webflow.io';
-const FILE = 'src/pages/story/link-previews.json';
+const FILE = 'src/lib/link-previews.json';
 // Stories no page links to, so following the site's links does not reach them.
 const UNLISTED = [
   'aether-raises-2-5m-for-al-for-rooftop-solar',
@@ -58,6 +58,7 @@ async function findLinks() {
   const seen = new Set();
   const links = new Set();
   let stories = 0;
+  let companies = 0;
   let next = ['/', '/portfolio', '/team', ...UNLISTED.map((s) => '/stories/' + s)];
   while (next.length) {
     const found = new Set();
@@ -67,6 +68,13 @@ async function findLinks() {
       for (const [, p] of html.matchAll(/href="(\/(?:stories|case-studies|team)\/[^"#?]+)"/g)) found.add(p);
       for (const [, s] of html.matchAll(/data-(?:st|co|pf)[a-z-]*slug="([a-z0-9-]+)"/g)) found.add('/stories/' + s);
       for (const [, s] of html.matchAll(/data-[a-z-]*slug="[^"]*"[^>]*>\s*([a-z0-9-]+)\s*</g)) ['/stories/', '/case-studies/', '/team/'].forEach((d) => found.add(d + s));
+      if (path.startsWith('/case-studies/')) {
+        for (const [tag] of html.matchAll(/<a\s[^>]*data-co-website[^>]*>/g)) {
+          const href = tag.match(/\shref="(https?:[^"]+)"/)?.[1];
+          if (href) { links.add(decode(href).trim()); companies += 1; }
+        }
+        return;
+      }
       if (!path.startsWith('/stories/') || !html) return;
       stories += 1;
       const body = html.split('data-sy-body')[1] || '';
@@ -77,7 +85,7 @@ async function findLinks() {
     });
     next = [...found].filter((p) => !seen.has(p));
   }
-  console.log(`${stories} stories, ${links.size} different links`);
+  console.log(`${stories} stories, ${companies} company websites, ${links.size} different links`);
   if (process.argv.includes('--list')) console.log([...seen].filter((p) => p.startsWith('/stories/')).join('\n'));
   return [...links].sort();
 }

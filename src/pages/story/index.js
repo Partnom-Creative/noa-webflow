@@ -5,6 +5,7 @@ import { initStoryIntro } from './story-intro.js';
 import { initRelated } from './related.js';
 import { initStoriesCarousel } from '../../lib/stories-slider.js';
 import '../../lib/stories-slider.css';
+import '../../lib/link-previews.css';
 import './story.css';
 
 ready(() => {

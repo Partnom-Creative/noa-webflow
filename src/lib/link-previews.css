@@ -1,0 +1,15 @@
+/* ---- Link preview on hover (link-previews.js) ----
+   The look (glass, colours, sizes, text) is set in Webflow, on the sy_preview classes (Stories and Portfolio templates).
+   Only what Webflow should not show is here: hidden until hover, placed by the script, long texts cut off. */
+.sy_preview {
+  position: fixed;
+  right: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out, visibility 0.15s;
+}
+.sy_preview.is-active { opacity: 1; visibility: visible; }
+.sy_preview_site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sy_preview_title,
+.sy_preview_desc { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }

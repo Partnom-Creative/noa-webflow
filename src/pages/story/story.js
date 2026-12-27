@@ -10,7 +10,7 @@
 //   [data-sy-ext]      "Read the article" link to External Link, new tab; taken out when there is none
 import { $, $$ } from '../../lib/dom.js';
 import { dottedArrow } from '../../lib/dotted-arrow.js';
-import { initLinkPreviews } from './link-previews.js';
+import { initLinkPreviews } from '../../lib/link-previews.js';
 import { initStoryToc, sectionHeadings } from './story-toc.js';
 
 const drop = (el) => el?.remove();
