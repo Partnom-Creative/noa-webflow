@@ -7,6 +7,7 @@ import '../lib/gradient-reveal.css';
 import './page-transition.css';
 import { initPageTransition } from './page-transition.js';
 import { initNavMenu } from './nav-menu.js';
+import { initFooter } from './footer.js';
 
 initPageTransition();
 
@@ -22,6 +23,7 @@ ready(() => {
   });
 
   initNavMenu();
+  initFooter();
 
   // Gradient reveal on any [data-anm-reveal] element. Loaded here, not imported at the top: this file
   // runs from the <head>, before Webflow's GSAP exists.

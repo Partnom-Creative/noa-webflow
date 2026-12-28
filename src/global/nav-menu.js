@@ -31,8 +31,8 @@ function splitLine(line) {
   return { line, pieces: count ? [words, count] : [words], rises: true };
 }
 
-// The numbers are typed in Webflow; this keeps them right when the CMS changes. Once per visit, phones only.
-async function refreshCounts(menu) {
+// The numbers are typed in Webflow; this keeps them right when the CMS changes. Once per visit. The footer uses it too.
+export async function refreshCounts(menu) {
   for (const el of menu.querySelectorAll('[data-nav-count]')) {
     const key = `noa-count-${el.dataset.navCount}`;
     try {
