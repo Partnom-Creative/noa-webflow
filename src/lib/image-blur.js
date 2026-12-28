@@ -40,6 +40,46 @@ function addFilter() {
   return { id: filter.id, node: filter.firstElementChild };
 }
 
+// Hover and keyboard focus, for every blurred image together. The browser doesn't always say that the mouse has
+// left: not when the page is hidden, left or put behind another window while a card is hovered, or when the card
+// moves away under a still mouse. So any mouse move elsewhere, and leaving the page, end the hover too.
+const watched = [];
+let tabbing = false; // the last thing used was the Tab key, not the mouse
+
+function watchHover(el, setClear) {
+  if (!watched.length) watchPage();
+  const w = { over: false, focus: false };
+  w.update = (key, to) => {
+    if (w[key] === to) return;
+    w[key] = to;
+    setClear(w.over || w.focus);
+  };
+  w.el = el;
+  watched.push(w);
+  // Only focus from the Tab key counts. A clicked link keeps the focus, and gets it again (as :focus-visible,
+  // after any key press) when you come back from the tab it opened, with the mouse long gone.
+  el.addEventListener('focusin', () => w.update('focus', tabbing));
+  el.addEventListener('focusout', () => w.update('focus', false));
+}
+
+function watchPage() {
+  const hover = (target) => watched.forEach((w) => w.update('over', !!target && w.el.contains(target)));
+  // A finger has no hover: only a mouse or a pen clears the blur.
+  const onPointer = (e) => hover(e.pointerType === 'touch' ? null : e.target);
+  const none = () => hover(null);
+  document.addEventListener('pointerover', onPointer, { passive: true });
+  document.addEventListener('pointermove', onPointer, { passive: true }); // also picks the hover up again after none()
+  document.documentElement.addEventListener('pointerleave', none);
+  document.addEventListener('pointercancel', none);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) none(); });
+  window.addEventListener('blur', none);
+  window.addEventListener('pagehide', none);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) tabbing = true;
+  }, true);
+  window.addEventListener('pointerdown', () => { tabbing = false; }, true);
+}
+
 export function blurImage(img, { amount = 40, soft = 6, angle = 'random', trigger = null } = {}) {
   const outer = document.createElement('div');
   const inner = document.createElement('div');
@@ -78,15 +118,6 @@ export function blurImage(img, { amount = 40, soft = 6, angle = 'random', trigge
   turn(angle);
   draw();
 
-  if (trigger) {
-    let over = false;
-    let focus = false;
-    const update = () => setClear(over || focus);
-    // A finger has no hover: only a mouse or a pen clears it.
-    trigger.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { over = true; update(); } });
-    trigger.addEventListener('pointerleave', () => { over = false; update(); });
-    trigger.addEventListener('focusin', () => { focus = trigger.matches(':focus-visible'); update(); });
-    trigger.addEventListener('focusout', () => { focus = false; update(); });
-  }
+  if (trigger) watchHover(trigger, setClear);
   return { set, turn };
 }
