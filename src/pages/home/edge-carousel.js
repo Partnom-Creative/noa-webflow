@@ -4,6 +4,8 @@
 // The row drifts on its own at a steady speed; page scroll doesn't move it. There is no click or arrow control: hovering a disc
 // (or tabbing to its button) eases the row to a stop and shows that item's description and button (the name always shows); leaving
 // it hides them and the row drifts on. Reduced motion: the row stays still.
+// Touch: tapping a disc does the same, and slides the row just far enough for that item's text to fit on screen; tapping
+// it again, tapping anywhere else or scrolling the row out of view hides the text.
 //
 // Markup lives in the Designer (Portfolio Highlights section, under the Column Gallery):
 //   [data-anm-edge-carousel]            root. Config attributes (all optional):
@@ -29,6 +31,9 @@ gsap.registerPlugin(SplitText);
 
 const TEXT_EASE = 'power3.out';
 const DESC_LINES = 3;
+const TAP_SLOP = 10;    // px a finger may move and still count as a tap
+const TAP_MARGIN = 16;  // px kept free either side of a tapped item's text
+const GLIDE_EASE = 7;   // how quickly the row slides a tapped item into place
 
 const DISC_VERT = `
 attribute vec2 aPos;
@@ -172,6 +177,8 @@ export function createEdgeCarousel(container) {
   let offset = 0;                      // px the row has slid; disc k sits at k*step - offset
   let drift = 0;                       // current drift speed (px/s), eases towards autoplay or 0
   let hovered = null;                  // slot under the pointer (or holding focus): the row waits for it
+  let glide = null;                    // offset the row slides to after a tap, so the tapped item's text fits
+  let press = null;                    // the finger that went down: { id, x, y }
   let lastOffset = 0, speed = 0;
   let dirty = true;
   let gl = null;
@@ -249,7 +256,18 @@ export function createEdgeCarousel(container) {
     if (hovered === slot) return;
     if (hovered) hideInfo(hovered);
     hovered = slot;
+    glide = null;
     if (slot) showInfo(slot);
+  }
+
+  // Touch has no hover: a tap on a disc shows its text, and slides the row if the text would run off the screen.
+  function tapSlot(slot) {
+    setHover(slot);
+    const info = slot.el.querySelector('.ec_info');
+    const room = Math.max(0, (w - (info ? info.offsetWidth : disc)) / 2 - TAP_MARGIN);
+    const x = wrap(slots.indexOf(slot) * step - offset);
+    glide = offset + x - clamp(x, -room, room);
+    drift = 0;
   }
 
   // The name always shows. On hover the description lines rise out of masks one by one, then the button fades up.
@@ -533,7 +551,12 @@ export function createEdgeCarousel(container) {
     // The drift eases to a stop on hover, off screen and under reduced motion, and back up after.
     const want = autoplay && !reduce.matches && !hovered && inView ? autoplay : 0;
     drift += (want - drift) * (1 - Math.exp(-dt * DRIFT_EASE));
-    if (Math.abs(drift) > 0.05) {
+    if (glide !== null) {
+      offset += (glide - offset) * (reduce.matches ? 1 : 1 - Math.exp(-dt * GLIDE_EASE));
+      if (Math.abs(glide - offset) < 0.2) { offset = glide; glide = null; }
+      drift = 0;
+      dirty = true;
+    } else if (Math.abs(drift) > 0.05) {
       offset += drift * dt;
       dirty = true;
     } else if (!want) {
@@ -570,6 +593,26 @@ export function createEdgeCarousel(container) {
     if (!e.relatedTarget) pointer.on = false;
   }
 
+  function handlePointerDown(e) {
+    if (e.pointerType !== 'mouse') press = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }
+
+  // A finger that scrolls ends in pointercancel instead, so only real taps get here.
+  function handlePointerUp(e) {
+    if (!press || e.pointerId !== press.id) return;
+    const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+    press = null;
+    if (moved > TAP_SLOP) return;
+    const slot = slots.find((s) => s.el.contains(e.target)) || null;
+    if (slot && e.target.closest('.ec_info')) return; // the text and button: let the link work
+    if (slot && slot !== hovered) tapSlot(slot);
+    else setHover(null);
+  }
+
+  function handlePointerCancel() {
+    press = null;
+  }
+
   // Lets you try other trail settings live, e.g. edgeCarousels[0].setTrail({ reach: 80 }).
   function setTrail(o) {
     readTrail(o || {});
@@ -602,10 +645,17 @@ export function createEdgeCarousel(container) {
 
   ro = new ResizeObserver(handleResize);
   ro.observe(band);
-  io = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; if (inView) dirty = true; });
+  io = new IntersectionObserver(([entry]) => { 
+    inView = entry.isIntersecting;
+    if (inView) dirty = true;
+    else setHover(null); // a tapped item would otherwise still hold the row when you scroll back
+  });
   io.observe(band);
   window.addEventListener('pointermove', handlePointerMove, { passive: true });
   document.addEventListener('pointerout', handlePointerOut);
+  document.addEventListener('pointerdown', handlePointerDown, { passive: true });
+  document.addEventListener('pointerup', handlePointerUp);
+  document.addEventListener('pointercancel', handlePointerCancel);
   gsap.ticker.add(tick);
 
   // --- 9. Public API ---
@@ -613,6 +663,9 @@ export function createEdgeCarousel(container) {
     gsap.ticker.remove(tick);
     window.removeEventListener('pointermove', handlePointerMove);
     document.removeEventListener('pointerout', handlePointerOut);
+    document.removeEventListener('pointerdown', handlePointerDown);
+    document.removeEventListener('pointerup', handlePointerUp);
+    document.removeEventListener('pointercancel', handlePointerCancel);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
     slots.forEach((s) => {
