@@ -1,12 +1,13 @@
-// Dotted hover: a faint grid of small square dots that lights up in a soft circle around the pointer.
+// Dotted hover: a faint grid of small square dots that lights up and grows in a soft circle around the pointer.
 // The circle trails the pointer a little and fades away when the pointer leaves.
 //   const dots = createDotReveal(box);  dots.start();  dots.stop();
 // The box is a layer from Webflow (its text colour is the colour of the dots); this adds the canvas inside it.
 const SPACING = 16;   // px between dots
-const SIZE = 1.5;     // px, side of a dot
+const SIZE = 1.5;     // px, side of a dot at rest
+const GROWN = 2.5;    // px, side of a dot right under the pointer
 const BASE = 0.13;    // opacity of the grid at rest
-const RADIUS = 130;   // px, reach of the light around the pointer
-const BRIGHT = 0.9;   // opacity of a dot right under the pointer
+const RADIUS = 220;   // px, reach of the light around the pointer
+const BRIGHT = 0.32;  // opacity of a dot right under the pointer: just enough to see it is lit
 const FOLLOW = 0.264; // 0-1, how fast the light catches up with the pointer
 const FADE = 0.12;    // 0-1, how fast it comes and goes
 
@@ -40,13 +41,14 @@ export function createDotReveal(box) {
     const startX = (width % SPACING) / 2, startY = (height % SPACING) / 2; // centred in the box
     for (let y = startY; y <= height; y += SPACING) {
       for (let x = startX; x <= width; x += SPACING) {
-        let alpha = BASE;
+        let light = 0; // 0 at rest, 1 right under the pointer
         if (presence > 0) {
           const t = 1 - Math.hypot(x - pos.x, y - pos.y) / RADIUS;
-          if (t > 0) alpha = Math.max(BASE, t * t * (3 - 2 * t) * BRIGHT * presence);
+          if (t > 0) light = t * t * (3 - 2 * t) * presence;
         }
-        ctx.globalAlpha = alpha;
-        ctx.fillRect(x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
+        const size = SIZE + (GROWN - SIZE) * light;
+        ctx.globalAlpha = BASE + (BRIGHT - BASE) * light;
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
       }
     }
   }

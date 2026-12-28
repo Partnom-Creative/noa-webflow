@@ -1,0 +1,31 @@
+/* Legal pages. The layout, the sticky title and the text size live on the lg_* classes in Webflow; this file only
+   styles what sits inside the lg_body rich text, where there are no classes. Sizes are the noa scale: sections (h2)
+   look like u-text-style-h4, smaller headings like u-text-style-title-large. */
+.lg_body p { margin: 0 0 16px; }
+
+.lg_body :is(h1, h2, h3, h4, h5, h6) {
+  margin: 48px 0 16px;
+  font-family: neue-haas-grotesk-display, sans-serif;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.lg_body :is(h1, h2) { font-size: 32px; line-height: 40px; letter-spacing: -0.03em; }
+.lg_body :is(h3, h4, h5, h6) { margin-top: 32px; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+.lg_body :is(h1, h2, h3, h4, h5, h6) strong { font-weight: inherit; }
+
+.lg_body strong { font-weight: 500; }
+
+.lg_body :is(ul, ol) { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; padding-left: 1.5em; }
+.lg_body li > :is(ul, ol) { margin: 8px 0 0; }
+
+.lg_body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+/* Last, so they win over the margins above. */
+.lg_body > :first-child { margin-top: 0; }
+.lg_body > :last-child { margin-bottom: 0; }

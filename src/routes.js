@@ -13,4 +13,9 @@ export default {
   '/stories/*': 'story',
   '/team': 'team',
   '/team/*': 'team-profile',
+  // Legal pages: sticky page name on the left, text on the right.
+  '/terms-of-use': 'legal',
+  '/privacy': 'legal',
+  '/sustainability': 'legal',
+  '/esg': 'legal',
 };

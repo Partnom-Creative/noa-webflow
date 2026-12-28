@@ -12,6 +12,7 @@
     "previews": "node scripts/link-previews.mjs"
   },
   "dependencies": {
+    "@paper-design/shaders": "0.0.84",
     "@vimeo/player": "^2.30.4",
     "gsap": "^3.15.1"
   },
