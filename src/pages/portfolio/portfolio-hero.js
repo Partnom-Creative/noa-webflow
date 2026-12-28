@@ -645,6 +645,12 @@ export function createPortfolioHero(root) {
     if (inside(e)) updateCursor(e.clientX, e.clientY);
   }
 
+  // The browser took the finger over to scroll the page: let go of the sphere without opening a card.
+  function onCancel() {
+    dragging = false;
+    root.style.cursor = '';
+  }
+
   function onLeave() {
     setHovered(null);
     showLabel(false);
@@ -677,11 +683,12 @@ export function createPortfolioHero(root) {
   root.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
   root.addEventListener('pointerleave', onLeave);
   root.addEventListener('wheel', onWheel, { passive: true });
   root.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
-  root.style.touchAction = 'none';
+  root.style.touchAction = 'pan-y'; // fingers: up and down scrolls the page, sideways turns the sphere
 
   const ro = new ResizeObserver(() => { measure(); tick(); });
   ro.observe(root);
@@ -717,6 +724,7 @@ export function createPortfolioHero(root) {
       root.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
       root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('wheel', onWheel);
       root.removeEventListener('click', onClick);

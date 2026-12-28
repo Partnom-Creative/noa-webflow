@@ -246,18 +246,29 @@
 /* Before the script runs: keep the panel bits hidden */
 .cg_wrap:not(.is-ready) .cg_layers { visibility: hidden; }
 
+/* Phones: four columns are too narrow for their names, so the chapters stack as full-width rows below the nav.
+   Name bottom left, arrow bottom right (the name already says what opens). */
 @media screen and (max-width: 767px) {
+  .cg_cols {
+    top: var(--cg-top);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(var(--cg-cols), minmax(0, 1fr));
+  }
+  .cg_col_line {
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+  }
   .cg_label {
-    left: 0.625rem;
-    right: 0.5rem;
-    font-size: 0.625rem;
-    letter-spacing: 0.02em;
+    right: calc(var(--cg-pad) + 3.5rem);
+    font-size: 0.875rem;
   }
   .cg_pill {
-    left: 0.625rem;
-    bottom: calc(var(--cg-pad) + 0.8125rem + 0.5rem); /* label line height (1.3 × 0.625rem) + gap */
-    padding: 4px 8px;
-    font-size: 1rem; /* 16px */
-    letter-spacing: 0.02em;
+    left: auto;
+    right: var(--cg-pad);
+    bottom: var(--cg-pad);
+    padding: 10px;
   }
+  .cg_pill_text { display: none; }
 }
