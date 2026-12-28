@@ -204,7 +204,7 @@ The types come from the **Story type** field of the Stories collection: From the
 | Link preview | `sy_preview` | Frosted glass card shown when hovering or tabbing to an outside link in a story's Body. A real element on the Stories template (`data-sy-preview`, last in `sy_body_layout`), with sample content. Its look is set in Webflow (background, backdrop filter, border, shadow, text); `link-previews.js` fills, places and shows it. In the Designer it sits bottom right; that position is ignored on the site: `sy_preview_img` + `sy_preview_text` > `sy_preview_site`, `sy_preview_title`, `sy_preview_desc`. Not on touch screens. Its content is collected ahead of time by `npm run previews` (also run by every release) into `link-previews.json`; links without a preview show the site name and address. |
 | Related articles | `st_wrap is-light` (`data-sy-related`) | Last section of a story: same `st_*` classes, attributes and script as "Articles and press" on team profiles. The list holds all Stories, newest first (Webflow can't filter by the current story's Category); `related.js` keeps up to 6 of the same category, read from the hidden `st_category` in each item, never the story being read, and tops up to 3 with the newest others. |
 
-Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter.
+Home page Team cards carry a hidden `tm_slug` (Slug); `team.js` opens `/team/<slug>` on click (not drag) or Enter. The row moves by drag, swipe, sideways trackpad scroll, arrow buttons or arrow keys.
 
 `cg_`, `ec_`, `fv_` and `gp_` are short component names. They already follow `component_element`, and the bundle JS depends on them, so they stay.
 

@@ -280,6 +280,8 @@ function watchSwipes() {
     if (x < SWIPE_EDGE || x > window.innerWidth - SWIPE_EDGE) swiped();
   }, { passive: true });
   window.addEventListener('wheel', (e) => { // two fingers on a trackpad
+    // Over the home page team row it scrolls the row (team.js), it doesn't go back.
+    if (e.target.closest && e.target.closest('[data-anm-team-band]')) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) swiped();
   }, { passive: true });
 }

@@ -1,6 +1,6 @@
 // Home page only.
-// "The team behind noa": a row of portraits from the Team CMS collection that you drag or swipe
-// sideways, with prev / next buttons, plus stat cards whose digits roll in on view (counter.js).
+// "The team behind noa": a row of portraits from the Team CMS collection that you drag, swipe
+// or scroll sideways with a trackpad, with prev / next buttons, plus stat cards whose digits roll in on view (counter.js).
 // Markup (built in the Designer):
 //   [data-anm-team]            section
 //   [data-anm-team-band]       the strip you drag (holds the Collection List)
@@ -31,7 +31,7 @@ function initRow(root) {
   band.setAttribute('tabindex', '0');
   band.setAttribute('role', 'region');
   band.setAttribute('aria-roledescription', 'carousel');
-  band.setAttribute('aria-label', 'Team members, drag or use the arrow keys');
+  band.setAttribute('aria-label', 'Team members, drag, scroll sideways or use the arrow keys');
 
   var x = 0, min = 0, glide = null;
   var setX = gsap.quickSetter(track, 'x', 'px');
@@ -127,6 +127,20 @@ function initRow(root) {
     if (item && track.contains(item)) open(item, e);
   });
   band.addEventListener('pointercancel', end);
+  // Trackpad: a sideways two-finger scroll moves the row 1:1 (the system adds its own momentum).
+  // Up / down scrolls, and pinch zoom (ctrlKey), are left alone so the page behaves as normal.
+  // preventDefault also stops a sideways scroll turning into the browser's back / forward swipe.
+  band.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    if (e.cancelable) e.preventDefault();
+    if (dragging) return;
+    if (glide) glide.kill();
+    var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? band.clientWidth : 1; // lines / pages to px
+    x = clamp(x - e.deltaX * unit);
+    setX(x);
+    updateButtons();
+  }, { passive: false });
+
   // A drag shouldn't count as a click on anything inside.
   band.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
 

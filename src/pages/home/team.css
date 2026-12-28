@@ -1,6 +1,6 @@
 /* Team section (team.js). Layout and type live in Webflow classes (tm_*); this file only adds
    what the drag row needs and the icons (kept here so there is no embed code in Webflow). */
-[data-anm-team-band] { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
+[data-anm-team-band] { touch-action: pan-y; overscroll-behavior-x: contain; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
 [data-anm-team-band].is-dragging { cursor: grabbing; }
 [data-anm-team-band] .w-dyn-list { overflow: visible; }
 [data-anm-team-track] { width: max-content; padding: 0 var(--site--margin, 16px); will-change: transform; }
